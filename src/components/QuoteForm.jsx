@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useAnimationControls } from 'framer-motion'
 import { LANGUAGES, isRTL } from '../lib/languages'
+import Compass from './Compass'
 
 const EASE_OUT = [0.16, 1, 0.3, 1]
 const OTHER = '__other__'
@@ -78,11 +79,24 @@ export default function QuoteForm({ onAdd }) {
       transition={{ duration: 0.9, delay: 0.2, ease: EASE_OUT }}
       className="mx-auto w-full max-w-2xl"
     >
-      <motion.form onSubmit={handleSubmit} animate={shake} className="plate p-5 sm:p-8">
+      <motion.form onSubmit={handleSubmit} animate={shake} className="plate relative p-5 sm:p-8">
+        {/* Pinned to the map like the rest */}
+        <span
+          aria-hidden="true"
+          className="absolute -top-2 left-1/2 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-graphite shadow-[0_0_0_3px_var(--color-parch-2),0_0_0_4px_var(--color-graphite)]"
+        />
+        {/* A postcard's stamp corner, waiting for a place */}
+        <div
+          aria-hidden="true"
+          className="absolute top-6 right-6 hidden h-[92px] w-[78px] rotate-3 flex-col items-center justify-center border-[1.5px] border-dashed border-rule text-center sm:flex"
+        >
+          <Compass className="h-11 w-11 text-umber/70" />
+          <span className="font-hand mt-0.5 px-1 text-[0.95rem] leading-[1.05] text-umber">a place, when kept</span>
+        </div>
         <label htmlFor="quote-text" className="sr-only">
           Verse
         </label>
-        <div className="group/field relative border-b-[1.5px] border-rule">
+        <div className="group/field relative border-b-[1.5px] border-rule sm:mr-24">
           <textarea
             id="quote-text"
             ref={textareaRef}

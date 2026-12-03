@@ -15,6 +15,7 @@ const WHEEL_PX = 90
 const WHEEL_WINDOW_MS = 400
 
 const VIGNETTES = ['jalmahal', 'templeamour', 'kintai']
+const VIGNETTE_TILT = [-1.6, 0.6, 1.4]
 
 /**
  * The front door: a map's title block, with the line the whole archive began from. A swipe up —
@@ -131,33 +132,49 @@ export default function Cover() {
       <div ref={cardRef} className="cartouche w-full max-w-[780px] px-6 py-9 text-center sm:px-14 sm:py-11">
         <Compass className="absolute -top-10 -right-6 h-24 w-24 text-graphite/80 sm:-top-12 sm:-right-9 sm:h-32 sm:w-32" />
 
+        <p data-reveal className="font-sans text-[10px] tracking-[0.34em] text-umber uppercase sm:text-[11px]">
+          An atlas of verses &middot; kept in any tongue
+        </p>
+
         <h1
           data-reveal
-          className="font-title text-[clamp(2.3rem,8vw,4.8rem)] leading-none tracking-[0.06em] text-graphite"
+          className="font-title mt-4 text-[clamp(2.3rem,8vw,4.8rem)] leading-none tracking-[0.06em] text-graphite"
         >
           Lingua Amoris
         </h1>
 
         <p
           data-reveal
-          className="font-serif mx-auto mt-5 max-w-[34rem] text-[clamp(1.15rem,2.7vw,1.65rem)] leading-snug text-graphite italic"
+          className="font-serif mx-auto mt-5 max-w-[34rem] text-balance text-[clamp(1.15rem,2.7vw,1.65rem)] leading-snug text-graphite italic"
         >
           &laquo; Il n&rsquo;y a qu&rsquo;un bonheur dans la vie, c&rsquo;est d&rsquo;aimer et d&rsquo;&ecirc;tre aim&eacute;. &raquo;
         </p>
-        <p data-reveal className="font-hand mt-2 text-[1.45rem] leading-tight text-umber">
+        <p data-reveal className="font-hand mt-2 text-balance text-[1.45rem] leading-tight text-umber">
           There is only one happiness in this life: to love and be loved.
-          <span className="font-sans ml-2 text-[11px] tracking-[0.24em] uppercase">&mdash; George Sand</span>
+        </p>
+        <p data-reveal className="font-sans mt-2 text-[10.5px] tracking-[0.28em] text-umber uppercase">
+          &mdash; George Sand
         </p>
 
         <div
           data-reveal
           className="mt-7 grid grid-cols-3 gap-3 sm:gap-5 [@media(max-height:680px)]:hidden"
         >
-          {VIGNETTES.map((key, i) => (
-            <div key={key} className="plate p-1.5 sm:p-2">
-              <Sketch place={placeByKey(key)} aspect={1.1} feather="vignette" delay={0.4 + i * 0.3} />
-            </div>
-          ))}
+          {VIGNETTES.map((key, i) => {
+            const place = placeByKey(key)
+            return (
+              <figure
+                key={key}
+                className="plate p-1.5 pb-2 sm:p-2 sm:pb-2.5"
+                style={{ transform: `rotate(${VIGNETTE_TILT[i]}deg)` }}
+              >
+                <Sketch place={place} aspect={1.1} feather="vignette" delay={0.4 + i * 0.3} />
+                <figcaption className="font-title mt-1.5 truncate text-[0.72rem] tracking-[0.08em] text-graphite sm:text-[0.85rem]">
+                  {place.name}
+                </figcaption>
+              </figure>
+            )
+          })}
         </div>
 
         <button
@@ -166,8 +183,21 @@ export default function Cover() {
           onClick={open}
           className="font-hand mt-7 inline-block rounded-[3px_8px_4px_7px] px-5 py-2 text-[1.5rem] leading-none text-umber transition-colors duration-300 hover:text-graphite focus-visible:outline-graphite"
         >
-          swipe up to open &uarr;
+          swipe up to open <span className="nudge inline-block">&uarr;</span>
         </button>
+
+        {/* A scale bar, as every honest map has */}
+        <div data-reveal aria-hidden="true" className="mx-auto mt-5 flex w-fit flex-col items-center [@media(max-height:760px)]:hidden">
+          <div className="flex h-1.5 w-40 border border-graphite/70">
+            <span className="flex-1 bg-graphite/70" />
+            <span className="flex-1" />
+            <span className="flex-1 bg-graphite/70" />
+            <span className="flex-1" />
+          </div>
+          <p className="font-sans mt-1.5 text-[9px] tracking-[0.3em] text-umber uppercase">
+            scale: one verse to one heart
+          </p>
+        </div>
       </div>
     </div>
   )

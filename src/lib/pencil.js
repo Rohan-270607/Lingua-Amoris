@@ -2,7 +2,7 @@ import { PROFILES } from './pencil.profiles.js'
 
 // Each drawing is made once per device and kept. The first visit sketches (a few seconds, off the
 // main thread); every later visit reads the finished drawing back out of IndexedDB.
-const VERSION = 'v3'
+const VERSION = 'v5'
 const DB_NAME = 'lingua-amoris-sketches'
 
 let worker = null

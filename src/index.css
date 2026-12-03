@@ -190,14 +190,62 @@
   animation: hush 1.8s ease-in-out infinite;
 }
 
+/* Paper waiting for its drawing: faint survey hatching, breathing, until the pencil arrives. */
+.survey {
+  background-image:
+    repeating-linear-gradient(115deg, rgba(111, 97, 68, 0.16) 0 1px, transparent 1px 9px),
+    radial-gradient(ellipse at 50% 55%, rgba(111, 97, 68, 0.1), transparent 70%);
+  animation: hush 2.4s ease-in-out infinite;
+  transition: opacity 1.2s ease;
+}
+.survey[data-done] {
+  opacity: 0 !important;
+  animation: none;
+}
+
+/* A card pinned a little crooked; it straightens when you lean in. */
+.pinned {
+  transform: rotate(var(--tilt, 0deg));
+  transition:
+    transform 0.7s var(--ease-expo),
+    box-shadow 0.7s var(--ease-expo);
+}
+.pinned:hover,
+.pinned:focus-within {
+  transform: rotate(0deg) translateY(-5px);
+  box-shadow:
+    0 26px 34px -20px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+/* The cover's cue, nudging upward. */
+@keyframes nudge {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@utility nudge {
+  animation: nudge 2.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
   .compass-turn,
-  .hush {
+  .hush,
+  .nudge,
+  .survey {
     animation: none !important;
+  }
+  .pinned,
+  .pinned:hover {
+    transform: none;
   }
 }
 

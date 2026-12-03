@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import gsap from 'gsap'
 import ArchiveCard from '../components/archive/ArchiveCard'
@@ -7,6 +8,7 @@ import Compass from '../components/Compass'
 import { useQuotes } from '../store/QuotesContext'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { EASE_OUT } from '../lib/motion'
+import { placeForId } from '../lib/places'
 
 // The epigraph, and what it says for anyone who wants it plainly.
 const EPIGRAPH_TRANSLATION = 'There is only one happiness in this life: to love and be loved.'
@@ -160,6 +162,9 @@ export default function Archive() {
     })
   }, [quotes, query, language, onlyKept, bookmarks])
 
+  // The map's legend: how much has been charted so far.
+  const placesCharted = useMemo(() => new Set(quotes.map((q) => placeForId(q.id).key)).size, [quotes])
+
   const filtering = query.trim() !== '' || language !== 'All' || onlyKept
 
   const openQuote = quotes.find((q) => q.id === openId) ?? null
@@ -176,7 +181,7 @@ export default function Archive() {
       >
         <div className="cartouche mx-auto max-w-[780px] px-6 py-8 text-center sm:px-12 sm:py-10">
           <Compass className="absolute -top-9 -right-5 h-20 w-20 text-graphite/80 sm:-top-10 sm:-right-8 sm:h-28 sm:w-28" />
-          <h1 className="font-serif mx-auto max-w-[34rem] text-[clamp(1.35rem,3.4vw,2rem)] leading-snug text-graphite italic">
+          <h1 className="font-serif mx-auto max-w-[34rem] text-balance text-[clamp(1.35rem,3.4vw,2rem)] leading-snug text-graphite italic">
             &laquo; Il n&rsquo;y a qu&rsquo;un bonheur dans la vie, c&rsquo;est d&rsquo;aimer et d&rsquo;&ecirc;tre aim&eacute;. &raquo;
           </h1>
 
@@ -250,6 +255,14 @@ export default function Archive() {
               </Chip>
             )}
           </div>
+
+          <p className="font-sans flex items-center gap-3 px-4 text-center text-[10px] tracking-[0.26em] text-balance text-umber uppercase">
+            <span aria-hidden="true" className="hidden h-px w-8 shrink-0 bg-rule sm:block" />
+            {quotes.length} {quotes.length === 1 ? 'verse' : 'verses'} &middot; {languages.length}{' '}
+            {languages.length === 1 ? 'tongue' : 'tongues'} &middot; {placesCharted}{' '}
+            {placesCharted === 1 ? 'place' : 'places'} charted
+            <span aria-hidden="true" className="hidden h-px w-8 shrink-0 bg-rule sm:block" />
+          </p>
         </div>
       )}
 
@@ -305,6 +318,21 @@ export default function Archive() {
                 />
               </div>
             ))}
+          </div>
+
+          {/* The edge of the known map */}
+          <div className="relative z-10 mt-20 flex flex-col items-center text-center">
+            <span aria-hidden="true" className="h-10 border-l border-dashed border-graphite/50" />
+            <p className="font-title mt-4 text-[1.35rem] tracking-[0.1em] text-graphite">Here be more verses</p>
+            <p className="font-hand mt-1 text-[1.4rem] leading-tight text-umber">
+              The map runs out here. It needn&rsquo;t.
+            </p>
+            <Link
+              to="/add"
+              className="font-hand mt-4 rounded-[3px_8px_4px_7px] border-[1.5px] border-graphite px-5 py-2 text-[1.3rem] leading-none text-graphite transition-colors duration-300 hover:bg-graphite hover:text-parch-2"
+            >
+              Chart another &rarr;
+            </Link>
           </div>
         </div>
       )}

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import gsap from 'gsap'
 import Sketch from './Sketch'
+import Postmark from './Postmark'
 import { isRTL } from '../lib/languages'
 import { placeForId } from '../lib/places'
 import { EASE_OUT } from '../lib/motion'
@@ -158,7 +159,7 @@ export default function VerseLetter({ quote, index, onClose, onDelete, onUpdate 
           className="plate relative w-full max-w-[640px] overflow-hidden text-center outline-none"
         >
           {/* A fainter drawing lies behind everything written here */}
-          <div className="pointer-events-none absolute inset-0 opacity-55">
+          <div className="pointer-events-none absolute inset-0 opacity-[0.13] blur-[0.6px]">
             <Sketch place={place} aspect={0.8} fill zoomBy={1.15} />
           </div>
 
@@ -170,6 +171,11 @@ export default function VerseLetter({ quote, index, onClose, onDelete, onUpdate 
           >
             <CloseIcon className="h-4 w-4" />
           </button>
+
+          {/* Stamped on arrival */}
+          <div data-after className="pointer-events-none absolute top-3 left-3 z-20 sm:top-5 sm:left-5">
+            <Postmark place={place} date={quote.createdAt} className="h-16 w-16 -rotate-12 text-graphite/60 sm:h-20 sm:w-20" />
+          </div>
 
           {/* The place, as an arch over the verse */}
           <div className="relative mx-6 mt-6 sm:mx-12">

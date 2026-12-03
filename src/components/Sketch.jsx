@@ -46,6 +46,7 @@ export default function Sketch({
   const reduce = useReducedMotion()
   const backRef = useRef(null)
   const frontRef = useRef(null)
+  const surveyRef = useRef(null)
 
   useEffect(() => {
     let alive = true
@@ -56,6 +57,7 @@ export default function Sketch({
     Promise.all([ghostPlace ? sketchOf(ghostPlace, 'ghost') : null, sketchOf(place, 'dark')])
       .then(([ghostBase, darkBase]) => {
         if (!alive) return
+        surveyRef.current?.setAttribute('data-done', '')
         back.replaceChildren()
         front.replaceChildren()
         if (ghostBase) {
@@ -89,8 +91,13 @@ export default function Sketch({
       className={'relative overflow-hidden ' + SHAPES[shape] + (fill ? ' h-full w-full ' : ' ') + className}
       style={fill ? undefined : { aspectRatio: aspect }}
     >
+      <div ref={surveyRef} className="survey absolute inset-0" />
       <div ref={backRef} className="wipe absolute inset-0" style={{ '--p': -14 }} />
       <div ref={frontRef} className="wipe absolute inset-0" style={{ '--p': -14 }} />
+      {/* A ruled pencil frame, so a pale sky still has an edge */}
+      {shape !== 'plate' && !fill && (
+        <div className={'pointer-events-none absolute inset-0 border border-graphite/35 ' + SHAPES[shape]} />
+      )}
     </div>
   )
 }

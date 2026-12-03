@@ -143,3 +143,9 @@ export function placeForId(id) {
 export function shapeForId(id) {
   return ['arch', 'plate', 'round'][(hash(String(id ?? '') + 'shape') >>> 3) % 3]
 }
+
+/** How crookedly a verse's card was pinned, in degrees: always the same for the same verse. */
+export function tiltForId(id) {
+  const n = hash(String(id ?? '') + 'tilt') % 1000
+  return Math.round((n / 1000 - 0.5) * 24) / 10 // -1.2 .. 1.2
+}

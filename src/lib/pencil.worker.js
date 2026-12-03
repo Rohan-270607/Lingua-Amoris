@@ -82,7 +82,8 @@ export function pencil(px, W, H, p, seed) {
       }
       v += (rng() - 0.5) * 16
       v = 255 * Math.pow(Math.min(1, Math.max(0, v / 255)), p.gamma)
-      const dark = Math.max(0, Math.min(255, (255 - v) * p.gain))
+      // Anything fainter than the floor is left as bare paper, so skies and highlights stay clean.
+      const dark = Math.max(0, Math.min(255, (255 - v - (p.floor || 0)) * p.gain))
       out[4 * i] = 34
       out[4 * i + 1] = 32
       out[4 * i + 2] = 29

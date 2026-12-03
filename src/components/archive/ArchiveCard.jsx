@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import Sketch from '../Sketch'
 import { isRTL } from '../../lib/languages'
 import { provenance } from '../../lib/archive'
-import { placeForId, shapeForId } from '../../lib/places'
+import { placeForId, shapeForId, tiltForId } from '../../lib/places'
 
 const ASPECT = { arch: 0.85, round: 1, plate: 1.3 }
 
@@ -37,7 +37,8 @@ export default function ArchiveCard({ quote, index, bookmarked, onToggleBookmark
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.9, delay: Math.min(index * 0.05, 0.5) }}
-      className="plate relative z-10 p-4 pb-5"
+      style={{ '--tilt': tiltForId(quote.id) + 'deg' }}
+      className="plate pinned relative z-10 p-4 pb-5"
     >
       {/* The pin the route runs through */}
       <span
@@ -50,13 +51,14 @@ export default function ArchiveCard({ quote, index, bookmarked, onToggleBookmark
         <Sketch place={place} aspect={ASPECT[shape]} shape={shape} feather={shape === 'plate' ? 'vignette' : 'none'} delay={Math.min(index * 0.12, 1.2)} />
       </div>
 
-      <div className="font-sans mt-2.5 flex items-baseline justify-between gap-3 text-[10.5px] tracking-[0.18em] text-umber uppercase">
-        <span className="whitespace-nowrap">{place.coord}</span>
-        <span className="truncate">{place.name}</span>
+      <div className="mt-3 text-center">
+        <p className="font-title truncate text-[1.05rem] leading-none tracking-[0.08em] text-graphite">{place.name}</p>
+        <p className="font-sans mt-1.5 text-[10px] tracking-[0.2em] text-umber uppercase">{place.coord}</p>
       </div>
 
-      <div className="font-sans mt-4 flex items-center justify-between gap-3 text-[11px] tracking-[0.2em] text-umber uppercase">
-        <span>{String(index + 1).padStart(2, '0')}</span>
+      <div className="font-sans mt-4 flex items-center gap-3 text-[10.5px] tracking-[0.2em] text-umber uppercase">
+        <span className="whitespace-nowrap">Pl. {String(index + 1).padStart(2, '0')}</span>
+        <span aria-hidden="true" className="h-px flex-1 border-t border-dashed border-rule" />
         <span className="truncate">{quote.language}</span>
       </div>
 
