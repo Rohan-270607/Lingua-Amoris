@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion, useReducedMotion } from 'framer-motion'
-import AnimatedBackground from '../components/AnimatedBackground'
-import { EASE_OUT } from '../lib/motion'
+import gsap from 'gsap'
+import { useReducedMotion } from 'framer-motion'
+import Compass from '../components/Compass'
+import Sketch from '../components/Sketch'
+import { placeByKey } from '../lib/places'
 
 // How far a gesture has to travel before it counts as "open it".
 const TOUCH_PX = 50
@@ -11,48 +13,62 @@ const WHEEL_PX = 90
 // A trackpad sends wheel events in a burst; anything slower than this is a
 // new gesture rather than a continuation of the last one.
 const WHEEL_WINDOW_MS = 400
-// Long enough for the cover to clear the screen before the route changes.
-const LEAVE_MS = 620
 
-function ChevronUp(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" {...props}>
-      <path d="M6 15l6-6 6 6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
+const VIGNETTES = ['jalmahal', 'templeamour', 'kintai']
 
 /**
- * The front door: the name, and nothing else. A swipe up — trackpad, touch,
- * a dragged mouse, an arrow key or the hint itself — lifts the cover away
- * and opens the archive beneath it.
+ * The front door: a map's title block, with the line the whole archive began from. A swipe up —
+ * trackpad, touch, a dragged mouse, an arrow key or the cue itself — lifts it away and opens the
+ * archive beneath.
  */
 export default function Cover() {
   const navigate = useNavigate()
   const reduceMotion = useReducedMotion()
   const [leaving, setLeaving] = useState(false)
+  const rootRef = useRef(null)
+  const cardRef = useRef(null)
 
   const open = useCallback(() => setLeaving((already) => already || true), [])
 
-  // The cover finishes lifting before the route swaps, so the archive is
-  // never revealed mid-slide.
+  // The title block settles onto the map, one part after another.
+  useLayoutEffect(() => {
+    if (reduceMotion) return undefined
+    const ctx = gsap.context(() => {
+      gsap.from(cardRef.current, { opacity: 0, scale: 0.96, duration: 1.2, ease: 'power3.out' })
+      gsap.from('[data-reveal]', { opacity: 0, y: 16, duration: 0.9, stagger: 0.14, delay: 0.3, ease: 'power2.out' })
+    }, rootRef)
+    return () => ctx.revert()
+  }, [reduceMotion])
+
+  // The sheet lifts away first; the route only changes once it has gone, so the archive is never
+  // revealed mid-slide.
   useEffect(() => {
-    if (!leaving) return
-    const t = setTimeout(() => navigate('/archive'), reduceMotion ? 0 : LEAVE_MS)
-    return () => clearTimeout(t)
+    if (!leaving) return undefined
+    const go = () => navigate('/archive')
+    if (reduceMotion) {
+      go()
+      return undefined
+    }
+    const tl = gsap.timeline({ onComplete: go })
+    tl.to(cardRef.current, { y: -40, opacity: 0, duration: 0.5, ease: 'power2.in' }, 0).to(
+      rootRef.current,
+      { yPercent: -100, duration: 0.9, ease: 'power4.inOut' },
+      0.15,
+    )
+    return () => tl.kill()
   }, [leaving, navigate, reduceMotion])
 
   useEffect(() => {
-    if (leaving) return
+    if (leaving) return undefined
 
     let touchStart = null
     let dragStart = null
     let wheelTravel = 0
     let wheelReset
 
-    // Either direction counts. There is nothing to scroll here, so any
-    // deliberate vertical gesture means "go in" — and trackpads disagree
-    // about which way is up depending on the machine's scroll setting.
+    // Either direction counts. There is nothing to scroll here, so any deliberate vertical
+    // gesture means "go in" — and trackpads disagree about which way is up depending on the
+    // machine's scroll setting.
     const onWheel = (e) => {
       wheelTravel += Math.abs(e.deltaY)
       clearTimeout(wheelReset)
@@ -108,58 +124,51 @@ export default function Cover() {
   }, [leaving, open])
 
   return (
-    <>
-      <AnimatedBackground />
+    <div
+      ref={rootRef}
+      className="atlas-ground fixed inset-0 z-50 flex touch-none flex-col items-center justify-center overflow-hidden px-5 py-8"
+    >
+      <div ref={cardRef} className="cartouche w-full max-w-[780px] px-6 py-9 text-center sm:px-14 sm:py-11">
+        <Compass className="absolute -top-10 -right-6 h-24 w-24 text-graphite/80 sm:-top-12 sm:-right-9 sm:h-32 sm:w-32" />
 
-      <motion.div
-        initial={false}
-        animate={leaving ? { y: '-100%', opacity: 0 } : { y: 0, opacity: 1 }}
-        transition={{ duration: reduceMotion ? 0 : 0.7, ease: [0.76, 0, 0.24, 1] }}
-        className="fixed inset-0 z-50 flex touch-none flex-col items-center justify-center overflow-hidden px-6"
-      >
-        {/* The light the name sits in */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 h-[60vh] w-[130vw] -translate-x-1/2 -translate-y-1/2 blur-[90px]"
-          style={{
-            background:
-              'radial-gradient(ellipse at center, rgba(233,201,114,0.13) 0%, rgba(168,30,60,0.06) 46%, transparent 72%)',
-          }}
-        />
-
-        <motion.h1
-          initial={
-            reduceMotion
-              ? { opacity: 0 }
-              : { opacity: 0, letterSpacing: '0.3em', filter: 'blur(16px)', y: 18 }
-          }
-          animate={{ opacity: 1, letterSpacing: '-0.02em', filter: 'blur(0px)', y: 0 }}
-          transition={{ duration: reduceMotion ? 0.4 : 2, ease: EASE_OUT }}
-          className="gild-text font-title relative text-center text-[clamp(2.75rem,11vw,6.5rem)] leading-[0.95] font-medium italic select-none"
+        <h1
+          data-reveal
+          className="font-title text-[clamp(2.3rem,8vw,4.8rem)] leading-none tracking-[0.06em] text-graphite"
         >
           Lingua Amoris
-        </motion.h1>
+        </h1>
 
-        {/* The way in */}
-        <motion.button
+        <p
+          data-reveal
+          className="font-serif mx-auto mt-5 max-w-[34rem] text-[clamp(1.15rem,2.7vw,1.65rem)] leading-snug text-graphite italic"
+        >
+          &laquo; Il n&rsquo;y a qu&rsquo;un bonheur dans la vie, c&rsquo;est d&rsquo;aimer et d&rsquo;&ecirc;tre aim&eacute;. &raquo;
+        </p>
+        <p data-reveal className="font-hand mt-2 text-[1.45rem] leading-tight text-umber">
+          There is only one happiness in this life: to love and be loved.
+          <span className="font-sans ml-2 text-[11px] tracking-[0.24em] uppercase">&mdash; George Sand</span>
+        </p>
+
+        <div
+          data-reveal
+          className="mt-7 grid grid-cols-3 gap-3 sm:gap-5 [@media(max-height:680px)]:hidden"
+        >
+          {VIGNETTES.map((key, i) => (
+            <div key={key} className="plate p-1.5 sm:p-2">
+              <Sketch place={placeByKey(key)} aspect={1.1} feather="vignette" delay={0.4 + i * 0.3} />
+            </div>
+          ))}
+        </div>
+
+        <button
+          data-reveal
           type="button"
           onClick={open}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: leaving ? 0 : 1 }}
-          transition={{ delay: reduceMotion ? 0 : 1.4, duration: 0.9 }}
-          className="group font-sans absolute bottom-14 flex flex-col items-center gap-3 rounded-full px-6 py-3 text-rosedust/45 outline-none transition-colors duration-300 hover:text-champagne focus-visible:ring-1 focus-visible:ring-champagne"
+          className="font-hand mt-7 inline-block rounded-[3px_8px_4px_7px] px-5 py-2 text-[1.5rem] leading-none text-umber transition-colors duration-300 hover:text-graphite focus-visible:outline-graphite"
         >
-          <motion.span
-            animate={reduceMotion ? undefined : { y: [0, -7, 0] }}
-            transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
-          >
-            <ChevronUp className="h-4 w-4" />
-          </motion.span>
-          <span className="text-[10px] font-medium tracking-[0.34em] uppercase">
-            Swipe up to open
-          </span>
-        </motion.button>
-      </motion.div>
-    </>
+          swipe up to open &uarr;
+        </button>
+      </div>
+    </div>
   )
 }

@@ -3,17 +3,14 @@ import { useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { EASE_OUT } from '../../lib/motion'
 
-/**
- * A hairline that sweeps across the top of the viewport on every navigation.
- * Purely a sense-of-motion cue — nothing here is actually loading.
- */
+/** A dotted line drawn across the top of the page on every navigation, like a route on a map. */
 export default function RouteProgress() {
   const { pathname } = useLocation()
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
     setVisible(true)
-    const t = setTimeout(() => setVisible(false), 640)
+    const t = setTimeout(() => setVisible(false), 700)
     return () => clearTimeout(t)
   }, [pathname])
 
@@ -25,11 +22,12 @@ export default function RouteProgress() {
           initial={{ scaleX: 0, opacity: 1 }}
           animate={{ scaleX: 1 }}
           exit={{ opacity: 0 }}
-          transition={{
-            scaleX: { duration: 0.58, ease: EASE_OUT },
-            opacity: { duration: 0.3 },
+          transition={{ scaleX: { duration: 0.65, ease: EASE_OUT }, opacity: { duration: 0.3 } }}
+          className="pointer-events-none fixed inset-x-0 top-0 z-60 h-[3px] origin-left"
+          style={{
+            backgroundImage: 'radial-gradient(circle, #2d2a24 1.2px, transparent 1.6px)',
+            backgroundSize: '8px 3px',
           }}
-          className="gild-rule pointer-events-none fixed inset-x-0 top-0 z-60 h-[2px] origin-left shadow-[0_0_16px_rgba(233,201,114,0.55)]"
         />
       )}
     </AnimatePresence>

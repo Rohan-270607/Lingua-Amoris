@@ -1,66 +1,35 @@
+import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import Button from '../components/ui/Button'
-import { Rule } from '../components/ui/Ornaments'
-import { EASE_OUT, staggerChild, staggerParent } from '../lib/motion'
+import Compass from '../components/Compass'
+import { EASE_OUT } from '../lib/motion'
+
+const pill =
+  'font-hand rounded-[3px_8px_4px_7px] border-[1.5px] px-6 py-2.5 text-[1.5rem] leading-none transition-colors duration-300'
 
 export default function NotFound() {
   return (
     <motion.section
-      variants={staggerParent(0.12)}
-      initial="initial"
-      animate="animate"
-      className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center px-5 py-24 text-center"
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.9, ease: EASE_OUT }}
+      className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center py-20 text-center"
     >
-      <motion.p
-        variants={staggerChild}
-        className="font-sans mb-8 text-[11px] font-medium tracking-[0.46em] text-champagne/60 uppercase"
-      >
-        Nothing here
-      </motion.p>
-
-      <div className="relative">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -inset-x-12 -inset-y-8 blur-3xl"
-          style={{
-            background:
-              'radial-gradient(ellipse at center, rgba(233,201,114,0.14) 0%, rgba(168,30,60,0.07) 48%, transparent 72%)',
-          }}
-        />
-        <motion.p
-          variants={staggerChild}
-          className="gild-text font-title relative text-[clamp(5rem,20vw,10rem)] leading-none font-medium italic"
-        >
-          404
-        </motion.p>
-      </div>
-
-      <motion.div variants={staggerChild} className="mt-6 flex justify-center">
-        <Rule width="w-36" />
-      </motion.div>
-
-      <motion.h1
-        variants={staggerChild}
-        className="font-title mt-8 text-3xl leading-tight text-ivory italic sm:text-4xl"
-      >
-        This page was never written.
-      </motion.h1>
-
-      <motion.p
-        variants={staggerChild}
-        transition={{ duration: 0.7, ease: EASE_OUT }}
-        className="font-display mt-5 max-w-sm text-base leading-relaxed text-rosedust/60 italic sm:text-lg"
-      >
-        Some things get lost in translation. This one got lost before it had
-        a language at all.
-      </motion.p>
-
-      <motion.div variants={staggerChild} className="mt-11 flex flex-wrap justify-center gap-4">
-        <Button to="/">Back to the beginning</Button>
-        <Button to="/archive" variant="ghost">
+      <Compass className="h-28 w-28 text-graphite/80" />
+      <p className="font-sans mt-6 text-[11px] tracking-[0.3em] text-umber uppercase">404</p>
+      <h1 className="font-title mt-2 text-[clamp(2.2rem,7vw,3.6rem)] leading-none tracking-[0.05em] text-graphite">
+        Uncharted territory
+      </h1>
+      <p className="font-hand mt-4 max-w-sm text-[1.6rem] leading-tight text-umber">
+        This page was never written. Some things get lost in translation; this one got lost before it had a language at all.
+      </p>
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <Link to="/" className={pill + ' border-graphite bg-graphite text-parch-2 hover:bg-umber'}>
+          Back to the beginning
+        </Link>
+        <Link to="/archive" className={pill + ' border-graphite text-graphite hover:bg-graphite hover:text-parch-2'}>
           The archive
-        </Button>
-      </motion.div>
+        </Link>
+      </div>
     </motion.section>
   )
 }

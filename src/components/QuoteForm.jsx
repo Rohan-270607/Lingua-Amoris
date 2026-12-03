@@ -5,15 +5,18 @@ import { LANGUAGES, isRTL } from '../lib/languages'
 const EASE_OUT = [0.16, 1, 0.3, 1]
 const OTHER = '__other__'
 
-// The archive's own surfaces, so the form is plainly part of it.
-const PLATE = '#181416'
-const FIELD = '#120f11'
-const EDGE = '#2b2327'
+/** An underline that draws itself under a field while it has focus. */
+function Underline() {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 bottom-0 block h-[1.5px] origin-left scale-x-0 bg-graphite transition-transform duration-700 ease-[var(--ease-expo)] group-focus-within/field:scale-x-100"
+    />
+  )
+}
 
 const fieldBase =
-  'font-sans w-full rounded-[8px] border bg-[#120f11] px-4 py-2.5 text-[12.5px] tracking-[0.08em] text-blush ' +
-  'outline-none transition-colors duration-300 placeholder:text-rosedust/30 ' +
-  'hover:border-[#3a3035] focus:border-petal/50'
+  'font-hand w-full border-b-[1.5px] border-rule bg-transparent py-2 text-[1.6rem] leading-tight text-graphite outline-none transition-colors duration-300 placeholder:text-umber/60 hover:border-umber'
 
 export default function QuoteForm({ onAdd }) {
   const [text, setText] = useState('')
@@ -24,8 +27,8 @@ export default function QuoteForm({ onAdd }) {
 
   const textareaRef = useRef(null)
   const customRef = useRef(null)
-  // Imperative, so a second failed submit shakes again instead of being
-  // skipped as "already at this value".
+  // Imperative, so a second failed submit shakes again instead of being skipped as
+  // "already at this value".
   const shake = useAnimationControls()
 
   // Grow the textarea with its content instead of showing a scrollbar.
@@ -33,7 +36,7 @@ export default function QuoteForm({ onAdd }) {
     const el = textareaRef.current
     if (!el) return
     el.style.height = 'auto'
-    el.style.height = Math.max(el.scrollHeight, 88) + 'px'
+    el.style.height = Math.max(el.scrollHeight, 96) + 'px'
   }, [text])
 
   useEffect(() => {
@@ -41,7 +44,7 @@ export default function QuoteForm({ onAdd }) {
   }, [language])
 
   useEffect(() => {
-    if (!justSaved) return
+    if (!justSaved) return undefined
     const t = setTimeout(() => setJustSaved(false), 1900)
     return () => clearTimeout(t)
   }, [justSaved])
@@ -53,10 +56,7 @@ export default function QuoteForm({ onAdd }) {
     const quote = text.trim()
 
     if (!quote || !resolvedLanguage) {
-      shake.start({
-        x: [0, -9, 8, -6, 4, 0],
-        transition: { duration: 0.42, ease: 'easeInOut' },
-      })
+      shake.start({ x: [0, -9, 8, -6, 4, 0], transition: { duration: 0.42, ease: 'easeInOut' } })
       if (!quote) textareaRef.current?.focus()
       else customRef.current?.focus()
       return
@@ -75,52 +75,47 @@ export default function QuoteForm({ onAdd }) {
     <motion.section
       initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.7, delay: 0.15, ease: EASE_OUT }}
-      className="mx-auto w-full max-w-2xl px-5 sm:px-8"
+      transition={{ duration: 0.9, delay: 0.2, ease: EASE_OUT }}
+      className="mx-auto w-full max-w-2xl"
     >
-      <motion.form
-        onSubmit={handleSubmit}
-        animate={shake}
-        style={{ backgroundColor: PLATE, borderColor: EDGE }}
-        className="rounded-[12px] border p-5 transition-colors duration-500 focus-within:border-[#473a3f] sm:p-7"
-      >
+      <motion.form onSubmit={handleSubmit} animate={shake} className="plate p-5 sm:p-8">
         <label htmlFor="quote-text" className="sr-only">
           Verse
         </label>
-        <textarea
-          id="quote-text"
-          ref={textareaRef}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleSubmit(e)
-          }}
-          rows={2}
-          dir={isRTL(resolvedLanguage) ? 'rtl' : 'ltr'}
-          placeholder="Write something worth keeping..."
-          className="font-display w-full resize-none bg-transparent text-[1.25rem] leading-[1.5] text-blush italic outline-none placeholder:text-rosedust/30 placeholder:not-italic sm:text-[1.4rem]"
-        />
+        <div className="group/field relative border-b-[1.5px] border-rule">
+          <textarea
+            id="quote-text"
+            ref={textareaRef}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleSubmit(e)
+            }}
+            rows={2}
+            dir={isRTL(resolvedLanguage) ? 'rtl' : 'ltr'}
+            placeholder="Write something worth keeping..."
+            className="font-serif block w-full resize-none bg-transparent pb-4 text-[1.7rem] leading-[1.3] text-graphite italic outline-none placeholder:text-umber/55 sm:text-[2rem]"
+          />
+          <Underline />
+        </div>
 
-        <div
-          className="mt-5 flex flex-col gap-3 border-t pt-5 sm:flex-row sm:items-center"
-          style={{ borderColor: EDGE }}
-        >
-          <div className="flex-1">
-            <label htmlFor="quote-author" className="sr-only">
+        <div className="mt-7 grid gap-x-8 gap-y-6 sm:grid-cols-2">
+          <div className="group/field relative">
+            <label htmlFor="quote-author" className="font-sans block text-[11px] tracking-[0.22em] text-umber uppercase">
               Author
             </label>
             <input
               id="quote-author"
               value={author}
               onChange={(e) => setAuthor(e.target.value)}
-              placeholder="Author — optional"
+              placeholder="optional"
               className={fieldBase}
-              style={{ borderColor: EDGE, backgroundColor: FIELD }}
             />
+            <Underline />
           </div>
 
-          <div className="flex-1">
-            <label htmlFor="quote-language" className="sr-only">
+          <div className="group/field relative">
+            <label htmlFor="quote-language" className="font-sans block text-[11px] tracking-[0.22em] text-umber uppercase">
               Language
             </label>
             <div className="relative">
@@ -128,8 +123,7 @@ export default function QuoteForm({ onAdd }) {
                 id="quote-language"
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
-                className={fieldBase + ' cursor-pointer appearance-none pr-10'}
-                style={{ borderColor: EDGE, backgroundColor: FIELD }}
+                className={fieldBase + ' cursor-pointer appearance-none pr-8'}
               >
                 {LANGUAGES.map((lang) => (
                   <option key={lang} value={lang}>
@@ -141,47 +135,43 @@ export default function QuoteForm({ onAdd }) {
               <svg
                 viewBox="0 0 12 8"
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 right-4 w-2.5 -translate-y-1/2 text-rosedust/45"
+                className="pointer-events-none absolute top-1/2 right-0 w-2.5 -translate-y-1/2 text-umber"
               >
-                <path
-                  d="M1 1.5 6 6.5 11 1.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
+                <path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </div>
+            <Underline />
           </div>
         </div>
 
         <AnimatePresence initial={false}>
           {language === OTHER && (
             <motion.div
-              initial={{ opacity: 0, height: 0, marginTop: 0 }}
-              animate={{ opacity: 1, height: 'auto', marginTop: 12 }}
-              exit={{ opacity: 0, height: 0, marginTop: 0 }}
-              transition={{ duration: 0.34, ease: EASE_OUT }}
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.4, ease: EASE_OUT }}
               className="overflow-hidden"
             >
-              <label htmlFor="quote-language-custom" className="sr-only">
-                Custom language
-              </label>
-              <input
-                id="quote-language-custom"
-                ref={customRef}
-                value={customLanguage}
-                onChange={(e) => setCustomLanguage(e.target.value)}
-                placeholder="Name the language..."
-                className={fieldBase}
-                style={{ borderColor: EDGE, backgroundColor: FIELD }}
-              />
+              <div className="group/field relative mt-6 sm:ml-auto sm:w-[calc(50%-1rem)]">
+                <label htmlFor="quote-language-custom" className="sr-only">
+                  Custom language
+                </label>
+                <input
+                  id="quote-language-custom"
+                  ref={customRef}
+                  value={customLanguage}
+                  onChange={(e) => setCustomLanguage(e.target.value)}
+                  placeholder="Name the language"
+                  className={fieldBase}
+                />
+                <Underline />
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
 
-        <div className="mt-6 flex items-center justify-between gap-4">
+        <div className="mt-8 flex items-center justify-between gap-4">
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
               key={justSaved ? 'saved' : 'hint'}
@@ -190,20 +180,18 @@ export default function QuoteForm({ onAdd }) {
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.28, ease: EASE_OUT }}
               className={
-                'font-sans text-[10px] font-medium tracking-[0.24em] uppercase ' +
-                (justSaved ? 'text-champagne' : 'text-rosedust/35 pointer-coarse:invisible')
+                'font-hand text-[1.35rem] leading-none ' +
+                (justSaved ? 'text-graphite' : 'text-umber pointer-coarse:invisible')
               }
             >
-              {justSaved ? 'Kept' : 'Ctrl + Enter to save'}
+              {justSaved ? 'pinned to the map' : 'Ctrl + Enter to save'}
             </motion.span>
           </AnimatePresence>
 
           <motion.button
             type="submit"
-            whileHover={{ y: -1 }}
-            whileTap={{ scale: 0.98, y: 0 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 26 }}
-            className="font-sans shrink-0 rounded-full border border-crimson/60 bg-crimson px-6 py-2.5 text-[10px] font-semibold tracking-[0.22em] text-ivory uppercase shadow-[0_6px_18px_-8px_rgba(168,30,60,0.9)] transition-colors duration-300 hover:bg-[#bd2544]"
+            whileTap={{ scale: 0.97 }}
+            className="font-hand shrink-0 rounded-[3px_8px_4px_7px] bg-graphite px-7 py-2.5 text-[1.5rem] leading-none text-parch-2 transition-colors duration-300 hover:bg-umber"
           >
             Keep it
           </motion.button>

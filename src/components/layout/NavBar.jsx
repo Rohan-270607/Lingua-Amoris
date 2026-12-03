@@ -1,89 +1,55 @@
 import { Link, NavLink } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { TOP_NAV_LINKS } from '../../lib/nav'
 import { EASE_OUT } from '../../lib/motion'
 
-function DiamondIcon(props) {
+function Arrow(props) {
   return (
-    <svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true" {...props}>
-      <path d="M6 0.5 11.5 6 6 11.5 0.5 6z" />
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" {...props}>
+      <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }
 
 /**
- * The archive's register: the imprint on the left, the index, the one
- * crimson action, and the curator's medallion — over a hairline rule.
+ * The header: the name set in small capitals, the index, and the one filled button. It sits on
+ * a veil of parchment so the map shows faintly through as you scroll.
  */
 export default function NavBar() {
   return (
     <motion.header
-      initial={{ opacity: 0, y: -12 }}
+      initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.7, ease: EASE_OUT }}
-      className="relative border-b border-[#241d21]"
+      transition={{ duration: 0.8, ease: EASE_OUT }}
+      className="sticky top-0 z-40 border-b border-rule/70 bg-parch/85 backdrop-blur-md"
     >
-      <nav className="flex items-center justify-between gap-4 px-5 py-4 sm:px-8">
-        {/* Imprint */}
-        <Link to="/" className="group -my-2 min-w-0 shrink py-2" aria-label="Lingua Amoris — home">
-          <span className="font-title block truncate text-[1rem] leading-none text-champagne italic transition-colors duration-300 group-hover:text-sheen sm:text-[1.15rem]">
-            Lingua Amoris
-          </span>
-          <span className="font-sans mt-1.5 hidden truncate text-[9px] font-medium tracking-[0.3em] text-rosedust/35 uppercase sm:block sm:text-[9px]">
-            Archivum Privatum &middot; Curated
-          </span>
+      <nav className="mx-auto flex max-w-[1240px] items-center justify-between gap-3 px-5 py-3.5 sm:px-10">
+        <Link
+          to="/"
+          aria-label="Lingua Amoris — home"
+          className="font-title text-[1.05rem] tracking-[0.07em] whitespace-nowrap text-graphite sm:text-[1.3rem]"
+        >
+          Lingua Amoris
         </Link>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-4">
-          {/* Index */}
-          <ul className="hidden items-center gap-1 sm:flex">
-            {TOP_NAV_LINKS.map((link) => (
-              <li key={link.to}>
-                <NavLink
-                  to={link.to}
-                  end={link.end}
-                  className="group relative block px-2.5 py-2 font-sans text-[10px] font-medium tracking-[0.26em] uppercase outline-none focus-visible:ring-1 focus-visible:ring-champagne"
-                >
-                  {({ isActive }) => (
-                    <>
-                      <span
-                        className={
-                          'relative transition-colors duration-300 ' +
-                          (isActive ? 'text-blush' : 'text-rosedust/45 group-hover:text-blush/80')
-                        }
-                      >
-                        {link.label}
-                      </span>
-                      {isActive && (
-                        <motion.span
-                          layoutId="nav-underline"
-                          transition={{ duration: 0.4, ease: EASE_OUT }}
-                          className="absolute inset-x-2 -bottom-0.5 h-[1.5px] bg-crimson"
-                        />
-                      )}
-                    </>
-                  )}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
+        <div className="flex items-center gap-1 sm:gap-3">
+          <NavLink
+            to="/archive"
+            className={({ isActive }) =>
+              'font-hand px-3 py-2 text-[1.3rem] leading-none transition-colors duration-300 ' +
+              (isActive ? 'text-graphite underline decoration-rule decoration-2 underline-offset-[6px]' : 'text-umber hover:text-graphite')
+            }
+          >
+            Index
+          </NavLink>
 
-          {/* The one action */}
           <Link
             to="/add"
-            className="font-sans flex items-center gap-1.5 rounded-full border border-crimson/60 bg-crimson px-3.5 py-2.5 text-[9.5px] font-semibold tracking-[0.22em] whitespace-nowrap text-ivory uppercase shadow-[0_6px_18px_-8px_rgba(168,30,60,0.9)] transition-colors duration-300 hover:bg-[#bd2544] sm:px-4 sm:text-[10px]"
+            className="group font-hand flex items-center gap-2 rounded-[3px_8px_4px_7px] bg-graphite px-4 py-2 text-[1.25rem] leading-none whitespace-nowrap text-parch-2 transition-colors duration-300 hover:bg-umber"
           >
-            <DiamondIcon className="h-2 w-2" />
-            Add a Verse
+            <span className="hidden sm:inline">Add a verse</span>
+            <span className="sm:hidden">Add</span>
+            <Arrow className="h-3.5 w-3.5 transition-transform duration-500 ease-[var(--ease-expo)] group-hover:translate-x-0.5" />
           </Link>
-
-          {/* Curator's medallion */}
-          <span
-            aria-hidden="true"
-            className="font-sans grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[#3a2a30] bg-[#241a1e] text-[10px] font-semibold text-rosedust/70"
-          >
-            LA
-          </span>
         </div>
       </nav>
     </motion.header>
