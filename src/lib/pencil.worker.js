@@ -46,10 +46,20 @@ function blur(a, w, h, r) {
 
 
 /** px: RGBA pixels of the photo at W x H. Returns RGBA graphite pixels (alpha carries the ink). */
-export function pencil(px, W, H, p, seed) {
+export function pencil(px, W, H, p, seed, invert = false) {
   const n = W * H
   const g = new Float32Array(n)
   for (let i = 0; i < n; i += 1) g[i] = 0.299 * px[4 * i] + 0.587 * px[4 * i + 1] + 0.114 * px[4 * i + 2]
+
+  // A pale subject on a dark ground (a moon, a flame, a dove against black) is drawn as its negative,
+  // so the ground becomes bare paper and the subject is what the pencil describes.
+  // 'flame' keeps the brightest pixels from going black: a lit wick is shaded, not inked solid.
+  if (invert) {
+    for (let i = 0; i < n; i += 1) {
+      const was = g[i]
+      g[i] = invert === 'flame' && was > 205 ? 150 : 255 - was
+    }
+  }
 
   // Stretch the tones so a flat, hazy photograph still draws with some weight.
   const hist = new Uint32Array(256)
@@ -57,9 +67,11 @@ export function pencil(px, W, H, p, seed) {
   let lo = 0
   let hi = 255
   let c = 0
-  while (lo < 255 && (c += hist[lo]) < n * 0.02) lo += 1
+  // A subject on a plain ground may fill only a sliver of the picture, so inverted pictures clip less.
+  const clip = invert ? 0.003 : 0.02
+  while (lo < 255 && (c += hist[lo]) < n * clip) lo += 1
   c = 0
-  while (hi > 0 && (c += hist[hi]) < n * 0.02) hi -= 1
+  while (hi > 0 && (c += hist[hi]) < n * clip) hi -= 1
   const span = Math.max(40, hi - lo)
   for (let i = 0; i < n; i += 1) g[i] = Math.min(255, Math.max(0, ((g[i] - lo) * 255) / span))
 
@@ -94,7 +106,7 @@ export function pencil(px, W, H, p, seed) {
 }
 
 self.onmessage = (event) => {
-  const { id, px, W, H, profile, seed } = event.data
-  const out = pencil(px, W, H, PROFILES[profile], seed)
+  const { id, px, W, H, profile, seed, invert } = event.data
+  const out = pencil(px, W, H, PROFILES[profile], seed, invert)
   self.postMessage({ id, out, W, H }, [out.buffer])
 }

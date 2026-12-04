@@ -4,7 +4,7 @@ import gsap from 'gsap'
 import { useReducedMotion } from 'framer-motion'
 import Compass from '../components/Compass'
 import Stamp from '../components/Stamp'
-import { OBJECTS } from '../components/Objects'
+import Sketch from '../components/Sketch'
 import { PLACES } from '../lib/places'
 import { TONES, TONE_NAMES } from '../lib/tones'
 
@@ -31,49 +31,43 @@ const shuffle = (list) => {
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)]
 
-/** Stamps and keepsakes for the page: how many depends on how much room there is. */
+/**
+ * Stamps and loose sketches for the page, drawn from every place and keepsake at once, so a dove
+ * may sit beside a palace. How many depends on how much room there is.
+ */
 function makeItems() {
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800
   const narrow = vw < 640
-  const stampCount = narrow ? 3 : vw < 1000 ? 5 : Math.max(5, Math.min(8, Math.round((vw * vh) / 120000)))
-  const objectCount = narrow ? 2 : vw < 1000 ? 3 : OBJECTS.length
+  const count = narrow ? 5 : vw < 1000 ? 8 : Math.max(10, Math.min(16, Math.round((vw * vh) / 80000)))
   const shrink = narrow ? 0.75 : 1
-
-  const keepsakes = shuffle(OBJECTS)
-    .slice(0, objectCount)
-    .map((o) => {
-      const s = (0.85 + Math.random() * 0.3) * shrink
-      return {
-        key: 'obj-' + o.key,
-        kind: 'object',
-        Component: o.Component,
-        w: Math.round(o.w * s),
-        h: Math.round(o.h * s),
-        tilt: Math.round((Math.random() * 12 - 6) * 10) / 10,
-        bob: o.key === 'dove' || o.key === 'moon',
-      }
-    })
 
   const places = shuffle(PLACES)
   const tones = shuffle(TONE_NAMES)
-  const stamps = Array.from({ length: stampCount }, (_, i) => {
-    const w = pick(SIZES) * (narrow ? 0.8 : 1)
-    const landscape = Math.random() < 0.3
-    return {
+  return Array.from({ length: Math.min(count, places.length) }, (_, i) => {
+    const base = {
       key: places[i].key,
-      kind: 'stamp',
       place: places[i],
-      tone: TONES[tones[i % tones.length]],
-      label: pick(LABELS),
-      w: Math.round((landscape ? w * 1.3 : w) / 10) * 10,
-      h: Math.round((landscape ? w : w * 1.25) / 10) * 10,
-      tilt: Math.round((Math.random() * 16 - 8) * 10) / 10,
+      tilt: Math.round((Math.random() * 14 - 7) * 10) / 10,
     }
+    // Roughly two in three are stamps; the rest are loose sketches, cut as arches or medallions.
+    if (Math.random() < 0.62) {
+      const w = pick(SIZES) * shrink
+      const landscape = Math.random() < 0.3
+      return {
+        ...base,
+        kind: 'stamp',
+        tone: TONES[tones[i % tones.length]],
+        label: pick(LABELS),
+        w: Math.round((landscape ? w * 1.3 : w) / 10) * 10,
+        h: Math.round((landscape ? w : w * 1.25) / 10) * 10,
+      }
+    }
+    const shape = pick(['arch', 'round', 'plate'])
+    const w = Math.round(pick([80, 96, 112, 128]) * shrink)
+    const aspect = { arch: 0.85, round: 1, plate: 1.3 }[shape]
+    return { ...base, kind: 'sketch', shape, aspect, w, h: Math.round(w / aspect) }
   })
-
-  // The keepsakes are bigger and fewer, so they choose their spots first.
-  return [...keepsakes, ...stamps]
 }
 
 const overlaps = (a, b, gap) =>
@@ -262,8 +256,11 @@ export default function Cover() {
                 style={{ transform: `rotate(${item.tilt}deg)` }}
               />
             ) : (
-              <div style={{ width: item.w, height: item.h, transform: `rotate(${item.tilt}deg)` }}>
-                <item.Component className={'block h-full w-full ' + (item.bob ? 'bob' : '')} />
+              <div
+                className="plate p-1.5"
+                style={{ width: item.w + 12, transform: `rotate(${item.tilt}deg)` }}
+              >
+                <Sketch place={item.place} aspect={item.aspect} shape={item.shape} feather="vignette" />
               </div>
             )}
           </div>

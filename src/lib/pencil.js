@@ -2,7 +2,7 @@ import { PROFILES } from './pencil.profiles.js'
 
 // Each drawing is made once per device and kept. The first visit sketches (a few seconds, off the
 // main thread); every later visit reads the finished drawing back out of IndexedDB.
-const VERSION = 'v5'
+const VERSION = 'v7'
 const DB_NAME = 'lingua-amoris-sketches'
 
 let worker = null
@@ -104,7 +104,7 @@ export function sketchOf(place, profile) {
       const jobId = nextId
       nextId += 1
       waiting.set(jobId, resolve)
-      getWorker().postMessage({ id: jobId, px, W, H, profile, seed: seedFor(place.key, profile) }, [px.buffer])
+      getWorker().postMessage({ id: jobId, px, W, H, profile, seed: seedFor(place.key, profile), invert: place.invert ?? false }, [px.buffer])
     })
 
     const canvas = document.createElement('canvas')
