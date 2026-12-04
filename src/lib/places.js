@@ -149,3 +149,9 @@ export function tiltForId(id) {
   const n = hash(String(id ?? '') + 'tilt') % 1000
   return Math.round((n / 1000 - 0.5) * 24) / 10 // -1.2 .. 1.2
 }
+
+/** Which ink a verse is filed under: always the same for the same verse. */
+export function toneForId(id) {
+  const names = ['burgundy', 'inkblue', 'verdigris', 'ochre', 'rose', 'wine']
+  return names[hash(String(id ?? '') + 'tone') % names.length]
+}

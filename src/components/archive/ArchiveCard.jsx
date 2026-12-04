@@ -2,7 +2,8 @@ import { motion } from 'framer-motion'
 import Sketch from '../Sketch'
 import { isRTL } from '../../lib/languages'
 import { provenance } from '../../lib/archive'
-import { placeForId, shapeForId, tiltForId } from '../../lib/places'
+import { placeForId, shapeForId, tiltForId, toneForId } from '../../lib/places'
+import { TONES } from '../../lib/tones'
 
 const ASPECT = { arch: 0.85, round: 1, plate: 1.3 }
 
@@ -30,6 +31,7 @@ export default function ArchiveCard({ quote, index, bookmarked, onToggleBookmark
   const place = placeForId(quote.id)
   const shape = shapeForId(quote.id)
   const rtl = isRTL(quote.language)
+  const ink = TONES[toneForId(quote.id)]
 
   return (
     <motion.article
@@ -37,14 +39,15 @@ export default function ArchiveCard({ quote, index, bookmarked, onToggleBookmark
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.9, delay: Math.min(index * 0.05, 0.5) }}
-      style={{ '--tilt': tiltForId(quote.id) + 'deg' }}
+      style={{ '--tilt': tiltForId(quote.id) + 'deg', borderTop: '3px solid ' + ink }}
       className="plate pinned relative z-10 p-4 pb-5"
     >
       {/* The pin the route runs through */}
       <span
         data-pin
         aria-hidden="true"
-        className="absolute -top-2 right-5 z-10 h-3.5 w-3.5 rounded-full bg-burgundy shadow-[0_0_0_3px_var(--color-parch-2),0_0_0_4px_var(--color-burgundy)]"
+        className="absolute -top-2.5 right-5 z-10 h-3.5 w-3.5 rounded-full"
+        style={{ backgroundColor: ink, boxShadow: '0 0 0 3px var(--color-parch-2), 0 0 0 4px ' + ink }}
       />
 
       <div className={shape === 'round' ? 'mx-auto w-[74%]' : ''}>
@@ -52,12 +55,16 @@ export default function ArchiveCard({ quote, index, bookmarked, onToggleBookmark
       </div>
 
       <div className="mt-3 text-center">
-        <p className="font-title truncate text-[1.05rem] leading-none tracking-[0.08em] text-graphite">{place.name}</p>
+        <p className="font-title truncate text-[1.05rem] leading-none tracking-[0.08em]" style={{ color: ink }}>
+          {place.name}
+        </p>
         <p className="font-sans mt-1.5 text-[10px] tracking-[0.2em] text-umber uppercase">{place.coord}</p>
       </div>
 
       <div className="font-sans mt-4 flex items-center gap-3 text-[10.5px] tracking-[0.2em] text-umber uppercase">
-        <span className="whitespace-nowrap">Pl. {String(index + 1).padStart(2, '0')}</span>
+        <span className="whitespace-nowrap" style={{ color: ink }}>
+          Pl. {String(index + 1).padStart(2, '0')}
+        </span>
         <span aria-hidden="true" className="h-px flex-1 border-t border-dashed border-rule" />
         <span className="truncate">{quote.language}</span>
       </div>
@@ -87,10 +94,11 @@ export default function ArchiveCard({ quote, index, bookmarked, onToggleBookmark
             type="button"
             onClick={() => onToggleBookmark(quote.id)}
             aria-pressed={bookmarked}
+            style={bookmarked ? { color: ink } : undefined}
             aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark this'}
             className={
               'grid h-10 w-10 place-items-center rounded-full transition-colors duration-300 ' +
-              (bookmarked ? 'text-burgundy' : 'text-umber/70 hover:text-graphite')
+              (bookmarked ? '' : 'text-umber/70 hover:text-graphite')
             }
           >
             <BookmarkIcon filled={bookmarked} className="h-[18px] w-[18px]" />

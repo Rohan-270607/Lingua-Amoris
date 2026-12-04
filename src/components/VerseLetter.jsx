@@ -6,7 +6,8 @@ import Sketch from './Sketch'
 import Postmark from './Postmark'
 import Stamp from './Stamp'
 import { isRTL } from '../lib/languages'
-import { placeForId } from '../lib/places'
+import { placeForId, toneForId } from '../lib/places'
+import { TONES } from '../lib/tones'
 import { EASE_OUT } from '../lib/motion'
 
 // How long the fold-back runs before the letter lets go.
@@ -41,6 +42,7 @@ function InkButton({ children, solid, danger, onClick }) {
  */
 export default function VerseLetter({ quote, index, onClose, onDelete, onUpdate }) {
   const place = placeForId(quote.id)
+  const ink = TONES[toneForId(quote.id)]
   const rtl = isRTL(quote.language)
   const reduceMotion = useReducedMotion()
   const sheetRef = useRef(null)
@@ -175,11 +177,11 @@ export default function VerseLetter({ quote, index, onClose, onDelete, onUpdate 
 
           {/* Posted: a stamp for the place, cancelled by a postmark lying across its corner */}
           <div data-after className="pointer-events-none absolute top-3 left-3 z-20 sm:top-5 sm:left-5">
-            <Stamp place={place} w={70} h={90} label={quote.language} className="-rotate-3" />
+            <Stamp place={place} w={70} h={90} tone={ink} label={quote.language} className="-rotate-3" />
             <Postmark
               place={place}
               date={quote.createdAt}
-              className="absolute top-5 left-6 h-16 w-16 -rotate-12 text-wine/70 sm:h-[72px] sm:w-[72px]"
+              className="absolute top-5 left-6 h-16 w-16 -rotate-12 text-graphite/65 sm:h-[72px] sm:w-[72px]"
             />
           </div>
 

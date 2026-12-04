@@ -36,7 +36,7 @@ export default function Credits() {
                 href={p.photo.page}
                 target="_blank"
                 rel="noreferrer"
-                className="underline underline-offset-2 hover:text-graphite"
+                className="text-inkblue underline underline-offset-2 hover:text-burgundy"
               >
                 Wikimedia Commons
               </a>

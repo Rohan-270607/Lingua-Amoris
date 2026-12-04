@@ -92,7 +92,7 @@ export default function Add() {
             className="font-hand fixed inset-x-0 bottom-8 z-50 mx-auto flex w-fit items-center gap-5 border-2 border-graphite bg-parch-2 px-6 py-3 text-[1.4rem] leading-none text-graphite shadow-[0_18px_30px_-16px_rgba(0,0,0,0.6)]"
           >
             <span>Kept in {toast}</span>
-            <Link to="/archive" className="text-umber underline decoration-rule decoration-2 underline-offset-4 transition-colors hover:text-graphite">
+            <Link to="/archive" className="text-verdigris underline decoration-verdigris/40 decoration-2 underline-offset-4 transition-colors hover:text-graphite">
               View
             </Link>
           </motion.div>

@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useAnimationControls } from 'framer-motion'
 import { LANGUAGES, isRTL } from '../lib/languages'
 import Stamp from './Stamp'
 import { PLACES } from '../lib/places'
+import { TONES, TONE_NAMES } from '../lib/tones'
 
 const EASE_OUT = [0.16, 1, 0.3, 1]
 const OTHER = '__other__'
@@ -22,6 +23,7 @@ const fieldBase =
 
 export default function QuoteForm({ onAdd }) {
   const [text, setText] = useState('')
+  const [stampTone, setStampTone] = useState(() => TONES[TONE_NAMES[Math.floor(Math.random() * TONE_NAMES.length)]])
   const [stampPlace, setStampPlace] = useState(() => PLACES[Math.floor(Math.random() * PLACES.length)])
   const [author, setAuthor] = useState('')
   const [language, setLanguage] = useState('English')
@@ -72,6 +74,7 @@ export default function QuoteForm({ onAdd }) {
     setCustomLanguage('')
     setJustSaved(true)
     setStampPlace(PLACES[Math.floor(Math.random() * PLACES.length)])
+    setStampTone(TONES[TONE_NAMES[Math.floor(Math.random() * TONE_NAMES.length)]])
     textareaRef.current?.focus()
   }
 
@@ -86,11 +89,12 @@ export default function QuoteForm({ onAdd }) {
         {/* Pinned to the map like the rest */}
         <span
           aria-hidden="true"
-          className="absolute -top-2 left-1/2 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-burgundy shadow-[0_0_0_3px_var(--color-parch-2),0_0_0_4px_var(--color-burgundy)]"
+          className="absolute -top-2 left-1/2 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-ochre shadow-[0_0_0_3px_var(--color-parch-2),0_0_0_4px_var(--color-ochre)]"
         />
         {/* A postcard's stamp corner: a new place every time a verse is kept */}
         <Stamp
           place={stampPlace}
+          tone={stampTone}
           w={80}
           h={100}
           label="one verse"

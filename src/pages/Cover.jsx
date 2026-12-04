@@ -5,6 +5,7 @@ import { useReducedMotion } from 'framer-motion'
 import Compass from '../components/Compass'
 import Stamp from '../components/Stamp'
 import { PLACES } from '../lib/places'
+import { TONES, TONE_NAMES } from '../lib/tones'
 
 // How far a gesture has to travel before it counts as "open it".
 const TOUCH_PX = 50
@@ -14,20 +15,9 @@ const WHEEL_PX = 90
 // new gesture rather than a continuation of the last one.
 const WHEEL_WINDOW_MS = 400
 
-// Spots around the page where a drawing may be dropped, as a share of the screen. Side spots
-// only make sense when there is room beside the title block.
-const SPOTS = [
-  { top: '5%', left: '4%' },
-  { top: '7%', right: '7%' },
-  { bottom: '6%', left: '8%' },
-  { bottom: '4%', right: '5%' },
-  { top: '36%', left: '2%', side: true },
-  { top: '46%', right: '2%', side: true },
-  { bottom: '2%', left: '40%' },
-  { top: '2%', left: '38%' },
-]
-// Stamp widths in px (multiples of ten), and whether it lies on its side.
-const SIZES = [80, 100, 120, 140]
+// Stamp widths in px (multiples of ten); some lie on their side.
+const SIZES = [70, 80, 90, 100, 110, 130]
+const LABELS = ['one verse', 'with love', 'amoris', 'kept', 'à vous']
 
 const shuffle = (list) => {
   const a = [...list]
@@ -38,18 +28,53 @@ const shuffle = (list) => {
   return a
 }
 
-/** Three drawings of three places, dropped somewhere different on every visit. */
-function scatter() {
-  const narrow = typeof window !== 'undefined' && window.innerWidth < 900
-  const spots = shuffle(SPOTS.filter((s) => !(narrow && s.side))).slice(0, 3)
-  const places = shuffle(PLACES).slice(0, 3)
-  return spots.map(({ side, ...spot }, i) => ({
-    place: places[i],
-    spot,
-    tilt: Math.round((Math.random() * 14 - 7) * 10) / 10,
-    w: SIZES[Math.floor(Math.random() * SIZES.length)],
-    landscape: Math.random() < 0.35,
-  }))
+const pick = (list) => list[Math.floor(Math.random() * list.length)]
+
+/** As many stamps as the page can carry: a place, an ink, a size and a tilt for each. */
+function makeStamps() {
+  const area = typeof window !== 'undefined' ? window.innerWidth * window.innerHeight : 800000
+  const count = Math.max(7, Math.min(PLACES.length, Math.round(area / 85000)))
+  const places = shuffle(PLACES)
+  const tones = shuffle(TONE_NAMES)
+  return Array.from({ length: count }, (_, i) => {
+    const w = pick(SIZES)
+    const landscape = Math.random() < 0.3
+    return {
+      key: places[i].key,
+      place: places[i],
+      tone: TONES[tones[i % tones.length]],
+      label: pick(LABELS),
+      w: landscape ? Math.round((w * 1.3) / 10) * 10 : w,
+      h: landscape ? w : Math.round((w * 1.25) / 10) * 10,
+      tilt: Math.round((Math.random() * 16 - 8) * 10) / 10,
+    }
+  })
+}
+
+const overlaps = (a, b, gap) =>
+  a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y
+
+/** Drop each stamp somewhere free: on the page, clear of the title block and of each other. */
+function scatterAround(stamps, card) {
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const keepOut = { x: card.left, y: card.top, w: card.width, h: card.height }
+  const placed = []
+  stamps.forEach((stamp) => {
+    for (let attempt = 0; attempt < 120; attempt += 1) {
+      const spot = {
+        x: 10 + Math.random() * Math.max(0, vw - stamp.w - 20),
+        y: 10 + Math.random() * Math.max(0, vh - stamp.h - 20),
+        w: stamp.w,
+        h: stamp.h,
+      }
+      if (overlaps(spot, keepOut, 26)) continue
+      if (placed.some((p) => overlaps(spot, p, 14))) continue
+      placed.push({ ...spot, key: stamp.key })
+      return
+    }
+  })
+  return placed
 }
 
 /**
@@ -63,7 +88,8 @@ export default function Cover() {
   const [leaving, setLeaving] = useState(false)
   const rootRef = useRef(null)
   const cardRef = useRef(null)
-  const [dropped] = useState(scatter)
+  const [stamps] = useState(makeStamps)
+  const [spots, setSpots] = useState([])
 
   const open = useCallback(() => setLeaving((already) => already || true), [])
 
@@ -72,11 +98,35 @@ export default function Cover() {
     if (reduceMotion) return undefined
     const ctx = gsap.context(() => {
       gsap.from(cardRef.current, { opacity: 0, scale: 0.96, duration: 1.2, ease: 'power3.out' })
-      gsap.from('[data-dropped]', { opacity: 0, scale: 1.08, duration: 1.1, stagger: 0.2, delay: 0.5, ease: 'power2.out' })
       gsap.from('[data-reveal]', { opacity: 0, y: 16, duration: 0.9, stagger: 0.14, delay: 0.3, ease: 'power2.out' })
     }, rootRef)
     return () => ctx.revert()
   }, [reduceMotion])
+
+  // The stamps are dropped once the title block has its size, and again if the window changes.
+  useLayoutEffect(() => {
+    const place = () => setSpots(scatterAround(stamps, cardRef.current.getBoundingClientRect()))
+    place()
+    let timer
+    const onResize = () => {
+      clearTimeout(timer)
+      timer = setTimeout(place, 200)
+    }
+    window.addEventListener('resize', onResize)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('resize', onResize)
+    }
+  }, [stamps])
+
+  const anySpots = spots.length > 0
+  useEffect(() => {
+    if (!anySpots || reduceMotion) return undefined
+    const ctx = gsap.context(() => {
+      gsap.from('[data-dropped]', { opacity: 0, scale: 1.12, duration: 0.9, stagger: 0.12, delay: 0.5, ease: 'power2.out' })
+    }, rootRef)
+    return () => ctx.revert()
+  }, [anySpots, reduceMotion])
 
   // The sheet lifts away first; the route only changes once it has gone, so the archive is never
   // revealed mid-slide.
@@ -166,17 +216,28 @@ export default function Cover() {
       ref={rootRef}
       className="atlas-ground fixed inset-0 z-50 flex touch-none flex-col items-center justify-center overflow-hidden px-5 py-8"
     >
-      {/* Drawings dropped on the map, partly under the title block so they never cover the words */}
-      {dropped.map(({ place, spot, tilt, w, landscape }) => (
-        <div key={place.key} data-dropped aria-hidden="true" className="absolute z-0" style={spot}>
-          <Stamp
-            place={place}
-            w={landscape ? w * 1.3 : w}
-            h={landscape ? w : w * 1.25}
-            style={{ transform: `rotate(${tilt}deg)` }}
-          />
-        </div>
-      ))}
+      {/* Stamps dropped on the map, clear of the title block */}
+      {spots.map((spot) => {
+        const stamp = stamps.find((st) => st.key === spot.key)
+        return (
+          <div
+            key={spot.key}
+            data-dropped
+            aria-hidden="true"
+            className="absolute z-0"
+            style={{ left: spot.x, top: spot.y }}
+          >
+            <Stamp
+              place={stamp.place}
+              w={stamp.w}
+              h={stamp.h}
+              tone={stamp.tone}
+              label={stamp.label}
+              style={{ transform: `rotate(${stamp.tilt}deg)` }}
+            />
+          </div>
+        )
+      })}
 
       <div ref={cardRef} className="cartouche z-10 w-full max-w-[780px] px-6 py-9 text-center sm:px-14 sm:py-11">
         <Compass className="absolute -top-10 -right-6 h-24 w-24 text-graphite/80 sm:-top-12 sm:-right-9 sm:h-32 sm:w-32" />

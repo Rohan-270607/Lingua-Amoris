@@ -36,7 +36,7 @@ export default function NavBar() {
             to="/archive"
             className={({ isActive }) =>
               'font-hand px-3 py-2 text-[1.3rem] leading-none transition-colors duration-300 ' +
-              (isActive ? 'text-graphite underline decoration-rule decoration-2 underline-offset-[6px]' : 'text-umber hover:text-graphite')
+              (isActive ? 'text-graphite underline decoration-burgundy decoration-2 underline-offset-[6px]' : 'text-umber hover:text-graphite')
             }
           >
             Index
