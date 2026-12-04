@@ -4,6 +4,7 @@ import gsap from 'gsap'
 import { useReducedMotion } from 'framer-motion'
 import Compass from '../components/Compass'
 import Stamp from '../components/Stamp'
+import { OBJECTS } from '../components/Objects'
 import { PLACES } from '../lib/places'
 import { TONES, TONE_NAMES } from '../lib/tones'
 
@@ -30,37 +31,61 @@ const shuffle = (list) => {
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)]
 
-/** As many stamps as the page can carry: a place, an ink, a size and a tilt for each. */
-function makeStamps() {
-  const area = typeof window !== 'undefined' ? window.innerWidth * window.innerHeight : 800000
-  const count = Math.max(7, Math.min(PLACES.length, Math.round(area / 85000)))
+/** Stamps and keepsakes for the page: how many depends on how much room there is. */
+function makeItems() {
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1280
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 800
+  const narrow = vw < 640
+  const stampCount = narrow ? 3 : vw < 1000 ? 5 : Math.max(5, Math.min(8, Math.round((vw * vh) / 120000)))
+  const objectCount = narrow ? 2 : vw < 1000 ? 3 : OBJECTS.length
+  const shrink = narrow ? 0.75 : 1
+
+  const keepsakes = shuffle(OBJECTS)
+    .slice(0, objectCount)
+    .map((o) => {
+      const s = (0.85 + Math.random() * 0.3) * shrink
+      return {
+        key: 'obj-' + o.key,
+        kind: 'object',
+        Component: o.Component,
+        w: Math.round(o.w * s),
+        h: Math.round(o.h * s),
+        tilt: Math.round((Math.random() * 12 - 6) * 10) / 10,
+        bob: o.key === 'dove' || o.key === 'moon',
+      }
+    })
+
   const places = shuffle(PLACES)
   const tones = shuffle(TONE_NAMES)
-  return Array.from({ length: count }, (_, i) => {
-    const w = pick(SIZES)
+  const stamps = Array.from({ length: stampCount }, (_, i) => {
+    const w = pick(SIZES) * (narrow ? 0.8 : 1)
     const landscape = Math.random() < 0.3
     return {
       key: places[i].key,
+      kind: 'stamp',
       place: places[i],
       tone: TONES[tones[i % tones.length]],
       label: pick(LABELS),
-      w: landscape ? Math.round((w * 1.3) / 10) * 10 : w,
-      h: landscape ? w : Math.round((w * 1.25) / 10) * 10,
+      w: Math.round((landscape ? w * 1.3 : w) / 10) * 10,
+      h: Math.round((landscape ? w : w * 1.25) / 10) * 10,
       tilt: Math.round((Math.random() * 16 - 8) * 10) / 10,
     }
   })
+
+  // The keepsakes are bigger and fewer, so they choose their spots first.
+  return [...keepsakes, ...stamps]
 }
 
 const overlaps = (a, b, gap) =>
   a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y
 
 /** Drop each stamp somewhere free: on the page, clear of the title block and of each other. */
-function scatterAround(stamps, card) {
+function scatterAround(items, card) {
   const vw = window.innerWidth
   const vh = window.innerHeight
   const keepOut = { x: card.left, y: card.top, w: card.width, h: card.height }
   const placed = []
-  stamps.forEach((stamp) => {
+  items.forEach((stamp) => {
     for (let attempt = 0; attempt < 120; attempt += 1) {
       const spot = {
         x: 10 + Math.random() * Math.max(0, vw - stamp.w - 20),
@@ -88,7 +113,7 @@ export default function Cover() {
   const [leaving, setLeaving] = useState(false)
   const rootRef = useRef(null)
   const cardRef = useRef(null)
-  const [stamps] = useState(makeStamps)
+  const [items] = useState(makeItems)
   const [spots, setSpots] = useState([])
 
   const open = useCallback(() => setLeaving((already) => already || true), [])
@@ -105,7 +130,7 @@ export default function Cover() {
 
   // The stamps are dropped once the title block has its size, and again if the window changes.
   useLayoutEffect(() => {
-    const place = () => setSpots(scatterAround(stamps, cardRef.current.getBoundingClientRect()))
+    const place = () => setSpots(scatterAround(items, cardRef.current.getBoundingClientRect()))
     place()
     let timer
     const onResize = () => {
@@ -117,7 +142,7 @@ export default function Cover() {
       clearTimeout(timer)
       window.removeEventListener('resize', onResize)
     }
-  }, [stamps])
+  }, [items])
 
   const anySpots = spots.length > 0
   useEffect(() => {
@@ -216,9 +241,9 @@ export default function Cover() {
       ref={rootRef}
       className="atlas-ground fixed inset-0 z-50 flex touch-none flex-col items-center justify-center overflow-hidden px-5 py-8"
     >
-      {/* Stamps dropped on the map, clear of the title block */}
+      {/* Stamps and keepsakes dropped on the map, clear of the title block */}
       {spots.map((spot) => {
-        const stamp = stamps.find((st) => st.key === spot.key)
+        const item = items.find((it) => it.key === spot.key)
         return (
           <div
             key={spot.key}
@@ -227,14 +252,20 @@ export default function Cover() {
             className="absolute z-0"
             style={{ left: spot.x, top: spot.y }}
           >
-            <Stamp
-              place={stamp.place}
-              w={stamp.w}
-              h={stamp.h}
-              tone={stamp.tone}
-              label={stamp.label}
-              style={{ transform: `rotate(${stamp.tilt}deg)` }}
-            />
+            {item.kind === 'stamp' ? (
+              <Stamp
+                place={item.place}
+                w={item.w}
+                h={item.h}
+                tone={item.tone}
+                label={item.label}
+                style={{ transform: `rotate(${item.tilt}deg)` }}
+              />
+            ) : (
+              <div style={{ width: item.w, height: item.h, transform: `rotate(${item.tilt}deg)` }}>
+                <item.Component className={'block h-full w-full ' + (item.bob ? 'bob' : '')} />
+              </div>
+            )}
           </div>
         )
       })}

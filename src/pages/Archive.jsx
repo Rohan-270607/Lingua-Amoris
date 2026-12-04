@@ -5,6 +5,7 @@ import gsap from 'gsap'
 import ArchiveCard from '../components/archive/ArchiveCard'
 import VerseLetter from '../components/VerseLetter'
 import Compass from '../components/Compass'
+import { OBJECTS } from '../components/Objects'
 import { useQuotes } from '../store/QuotesContext'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { EASE_OUT } from '../lib/motion'
@@ -138,6 +139,8 @@ export default function Archive() {
   const [openId, setOpenId] = useState(null)
   const [bookmarks, setBookmarks] = useLocalStorage('lingua-amoris.bookmarks', [])
   const gridRef = useRef(null)
+  // One keepsake sits at the edge of the map; which one is the visit's small surprise.
+  const [keepsake] = useState(() => OBJECTS[Math.floor(Math.random() * OBJECTS.length)])
 
   const toggleBookmark = (id) =>
     setBookmarks((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]))
@@ -323,6 +326,9 @@ export default function Archive() {
           {/* The edge of the known map */}
           <div className="relative z-10 mt-20 flex flex-col items-center text-center">
             <span aria-hidden="true" className="h-10 border-l border-dashed border-graphite/50" />
+            <div aria-hidden="true" className="mt-3 h-[72px]" style={{ width: (keepsake.w / keepsake.h) * 72 }}>
+              <keepsake.Component className="block h-full w-full" />
+            </div>
             <p className="font-title mt-4 text-[1.35rem] tracking-[0.1em] text-graphite">Here be more verses</p>
             <p className="font-hand mt-1 text-[1.4rem] leading-tight text-umber">
               The map runs out here. It needn&rsquo;t.
