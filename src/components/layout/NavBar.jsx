@@ -44,7 +44,7 @@ export default function NavBar() {
 
           <Link
             to="/add"
-            className="group font-hand flex items-center gap-2 rounded-[3px_8px_4px_7px] bg-graphite px-4 py-2 text-[1.25rem] leading-none whitespace-nowrap text-parch-2 transition-colors duration-300 hover:bg-umber"
+            className="group font-hand flex items-center gap-2 rounded-[3px_8px_4px_7px] bg-graphite px-4 py-2 text-[1.25rem] leading-none whitespace-nowrap text-parch-2 transition-colors duration-300 hover:bg-burgundy"
           >
             <span className="hidden sm:inline">Add a verse</span>
             <span className="sm:hidden">Add</span>

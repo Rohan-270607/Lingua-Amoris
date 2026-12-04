@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import gsap from 'gsap'
 import Sketch from './Sketch'
 import Postmark from './Postmark'
+import Stamp from './Stamp'
 import { isRTL } from '../lib/languages'
 import { placeForId } from '../lib/places'
 import { EASE_OUT } from '../lib/motion'
@@ -21,7 +22,7 @@ function CloseIcon(props) {
 
 /** A button in ink, for the controls that sit on the sheet itself. */
 function InkButton({ children, solid, danger, onClick }) {
-  const tone = danger ? 'border-rust text-rust hover:bg-rust hover:text-parch-2' : solid ? 'border-graphite bg-graphite text-parch-2 hover:bg-umber' : 'border-graphite text-graphite hover:bg-graphite hover:text-parch-2'
+  const tone = danger ? 'border-rust text-rust hover:bg-rust hover:text-parch-2' : solid ? 'border-graphite bg-graphite text-parch-2 hover:bg-burgundy' : 'border-graphite text-graphite hover:bg-graphite hover:text-parch-2'
   return (
     <button
       type="button"
@@ -172,9 +173,14 @@ export default function VerseLetter({ quote, index, onClose, onDelete, onUpdate 
             <CloseIcon className="h-4 w-4" />
           </button>
 
-          {/* Stamped on arrival */}
+          {/* Posted: a stamp for the place, cancelled by a postmark lying across its corner */}
           <div data-after className="pointer-events-none absolute top-3 left-3 z-20 sm:top-5 sm:left-5">
-            <Postmark place={place} date={quote.createdAt} className="h-16 w-16 -rotate-12 text-graphite/60 sm:h-20 sm:w-20" />
+            <Stamp place={place} w={70} h={90} label={quote.language} className="-rotate-3" />
+            <Postmark
+              place={place}
+              date={quote.createdAt}
+              className="absolute top-5 left-6 h-16 w-16 -rotate-12 text-wine/70 sm:h-[72px] sm:w-[72px]"
+            />
           </div>
 
           {/* The place, as an arch over the verse */}

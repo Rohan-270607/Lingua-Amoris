@@ -44,7 +44,7 @@ export default function ArchiveCard({ quote, index, bookmarked, onToggleBookmark
       <span
         data-pin
         aria-hidden="true"
-        className="absolute -top-2 right-5 z-10 h-3.5 w-3.5 rounded-full bg-graphite shadow-[0_0_0_3px_var(--color-parch-2),0_0_0_4px_var(--color-graphite)]"
+        className="absolute -top-2 right-5 z-10 h-3.5 w-3.5 rounded-full bg-burgundy shadow-[0_0_0_3px_var(--color-parch-2),0_0_0_4px_var(--color-burgundy)]"
       />
 
       <div className={shape === 'round' ? 'mx-auto w-[74%]' : ''}>
@@ -90,7 +90,7 @@ export default function ArchiveCard({ quote, index, bookmarked, onToggleBookmark
             aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark this'}
             className={
               'grid h-10 w-10 place-items-center rounded-full transition-colors duration-300 ' +
-              (bookmarked ? 'text-graphite' : 'text-umber/70 hover:text-graphite')
+              (bookmarked ? 'text-burgundy' : 'text-umber/70 hover:text-graphite')
             }
           >
             <BookmarkIcon filled={bookmarked} className="h-[18px] w-[18px]" />

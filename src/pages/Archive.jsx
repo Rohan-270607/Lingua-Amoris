@@ -113,7 +113,7 @@ function Route({ containerRef, version }) {
         ref={pathRef}
         d={d}
         fill="none"
-        stroke="#2d2a24"
+        stroke="#5e1a28"
         strokeWidth="1.6"
         strokeDasharray="2 8"
         strokeLinecap="round"
@@ -274,7 +274,7 @@ export default function Archive() {
           <button
             type="button"
             onClick={retryLoad}
-            className="font-hand mt-6 rounded-[3px_8px_4px_7px] bg-graphite px-6 py-2.5 text-[1.4rem] leading-none text-parch-2 transition-colors duration-300 hover:bg-umber"
+            className="font-hand mt-6 rounded-[3px_8px_4px_7px] bg-graphite px-6 py-2.5 text-[1.4rem] leading-none text-parch-2 transition-colors duration-300 hover:bg-burgundy"
           >
             Try again
           </button>

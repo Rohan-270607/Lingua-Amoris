@@ -25,8 +25,15 @@
   --color-umber: #6f6144;
   --color-rule: #b9a577;
 
-  /* The single warm note, kept for what removes things */
-  --color-rust: #8a3a2a;
+  /* Deep accents, darkened to sit on parchment: burgundy leads, the rest are small touches */
+  --color-burgundy: #5e1a28;
+  --color-wine: #451220;
+  --color-inkblue: #222f48;
+  --color-verdigris: #3a5a4f;
+  --color-ochre: #8f6a1f;
+
+  /* What removes things */
+  --color-rust: #5e1a28;
 
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -121,6 +128,22 @@
   inset: 8px;
   border: 1px solid var(--color-graphite);
   pointer-events: none;
+}
+
+/* A postage stamp: coloured paper whose edge is cut away in a row of half-circles. The holes
+   only exist in the padding band, so the picture inside is never touched. */
+.stamp {
+  padding: 7px 7px 6px;
+  background-color: var(--color-burgundy);
+  box-sizing: border-box;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    radial-gradient(circle at 0 0, transparent 3.4px, #000 3.9px) 0 0 / 10px 10px;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    radial-gradient(circle at 0 0, transparent 3.4px, #000 3.9px) 0 0 / 10px 10px;
+  -webkit-mask-composite: source-over;
+  mask-composite: add;
 }
 
 /* A plate of paper laid on the map. */

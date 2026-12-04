@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import gsap from 'gsap'
 import { useReducedMotion } from 'framer-motion'
 import Compass from '../components/Compass'
-import Sketch from '../components/Sketch'
+import Stamp from '../components/Stamp'
 import { PLACES } from '../lib/places'
 
 // How far a gesture has to travel before it counts as "open it".
@@ -26,7 +26,8 @@ const SPOTS = [
   { bottom: '2%', left: '40%' },
   { top: '2%', left: '38%' },
 ]
-const ASPECTS = [1.1, 0.85, 1.3]
+// Stamp widths in px (multiples of ten), and whether it lies on its side.
+const SIZES = [80, 100, 120, 140]
 
 const shuffle = (list) => {
   const a = [...list]
@@ -46,8 +47,8 @@ function scatter() {
     place: places[i],
     spot,
     tilt: Math.round((Math.random() * 14 - 7) * 10) / 10,
-    scale: 0.8 + Math.random() * 0.4,
-    aspect: ASPECTS[Math.floor(Math.random() * ASPECTS.length)],
+    w: SIZES[Math.floor(Math.random() * SIZES.length)],
+    landscape: Math.random() < 0.35,
   }))
 }
 
@@ -166,17 +167,14 @@ export default function Cover() {
       className="atlas-ground fixed inset-0 z-50 flex touch-none flex-col items-center justify-center overflow-hidden px-5 py-8"
     >
       {/* Drawings dropped on the map, partly under the title block so they never cover the words */}
-      {dropped.map(({ place, spot, tilt, scale, aspect }, i) => (
-        <div
-          key={place.key}
-          data-dropped
-          aria-hidden="true"
-          className="absolute z-0"
-          style={{ ...spot, width: `calc(clamp(100px, 18vw, 230px) * ${scale})` }}
-        >
-          <div className="plate p-1.5 sm:p-2" style={{ transform: `rotate(${tilt}deg)` }}>
-            <Sketch place={place} aspect={aspect} feather="vignette" delay={0.6 + i * 0.35} />
-          </div>
+      {dropped.map(({ place, spot, tilt, w, landscape }) => (
+        <div key={place.key} data-dropped aria-hidden="true" className="absolute z-0" style={spot}>
+          <Stamp
+            place={place}
+            w={landscape ? w * 1.3 : w}
+            h={landscape ? w : w * 1.25}
+            style={{ transform: `rotate(${tilt}deg)` }}
+          />
         </div>
       ))}
 
