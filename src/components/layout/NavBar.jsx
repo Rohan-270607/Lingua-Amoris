@@ -31,15 +31,25 @@ export default function NavBar() {
           Lingua Amoris
         </Link>
 
-        <div className="flex items-center gap-1 sm:gap-3">
+        <div className="flex items-center gap-0 sm:gap-3">
           <NavLink
             to="/archive"
             className={({ isActive }) =>
-              'font-hand px-3 py-2 text-[1.3rem] leading-none transition-colors duration-300 ' +
+              'font-hand px-2 py-2 text-[1.3rem] sm:px-3 leading-none transition-colors duration-300 ' +
               (isActive ? 'text-graphite underline decoration-burgundy decoration-2 underline-offset-[6px]' : 'text-umber hover:text-graphite')
             }
           >
             Index
+          </NavLink>
+
+          <NavLink
+            to="/journal"
+            className={({ isActive }) =>
+              'font-hand px-2 py-2 text-[1.3rem] sm:px-3 leading-none transition-colors duration-300 ' +
+              (isActive ? 'text-graphite underline decoration-burgundy decoration-2 underline-offset-[6px]' : 'text-umber hover:text-graphite')
+            }
+          >
+            Journal
           </NavLink>
 
           <Link
