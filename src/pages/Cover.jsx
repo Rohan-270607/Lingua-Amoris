@@ -4,7 +4,7 @@ import gsap from 'gsap'
 import { useReducedMotion } from 'framer-motion'
 import Compass from '../components/Compass'
 import Sketch from '../components/Sketch'
-import { placeByKey } from '../lib/places'
+import { PLACES } from '../lib/places'
 
 // How far a gesture has to travel before it counts as "open it".
 const TOUCH_PX = 50
@@ -14,8 +14,42 @@ const WHEEL_PX = 90
 // new gesture rather than a continuation of the last one.
 const WHEEL_WINDOW_MS = 400
 
-const VIGNETTES = ['jalmahal', 'templeamour', 'kintai']
-const VIGNETTE_TILT = [-1.6, 0.6, 1.4]
+// Spots around the page where a drawing may be dropped, as a share of the screen. Side spots
+// only make sense when there is room beside the title block.
+const SPOTS = [
+  { top: '5%', left: '4%' },
+  { top: '7%', right: '7%' },
+  { bottom: '6%', left: '8%' },
+  { bottom: '4%', right: '5%' },
+  { top: '36%', left: '2%', side: true },
+  { top: '46%', right: '2%', side: true },
+  { bottom: '2%', left: '40%' },
+  { top: '2%', left: '38%' },
+]
+const ASPECTS = [1.1, 0.85, 1.3]
+
+const shuffle = (list) => {
+  const a = [...list]
+  for (let i = a.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+
+/** Three drawings of three places, dropped somewhere different on every visit. */
+function scatter() {
+  const narrow = typeof window !== 'undefined' && window.innerWidth < 900
+  const spots = shuffle(SPOTS.filter((s) => !(narrow && s.side))).slice(0, 3)
+  const places = shuffle(PLACES).slice(0, 3)
+  return spots.map(({ side, ...spot }, i) => ({
+    place: places[i],
+    spot,
+    tilt: Math.round((Math.random() * 14 - 7) * 10) / 10,
+    scale: 0.8 + Math.random() * 0.4,
+    aspect: ASPECTS[Math.floor(Math.random() * ASPECTS.length)],
+  }))
+}
 
 /**
  * The front door: a map's title block, with the line the whole archive began from. A swipe up —
@@ -28,6 +62,7 @@ export default function Cover() {
   const [leaving, setLeaving] = useState(false)
   const rootRef = useRef(null)
   const cardRef = useRef(null)
+  const [dropped] = useState(scatter)
 
   const open = useCallback(() => setLeaving((already) => already || true), [])
 
@@ -36,6 +71,7 @@ export default function Cover() {
     if (reduceMotion) return undefined
     const ctx = gsap.context(() => {
       gsap.from(cardRef.current, { opacity: 0, scale: 0.96, duration: 1.2, ease: 'power3.out' })
+      gsap.from('[data-dropped]', { opacity: 0, scale: 1.08, duration: 1.1, stagger: 0.2, delay: 0.5, ease: 'power2.out' })
       gsap.from('[data-reveal]', { opacity: 0, y: 16, duration: 0.9, stagger: 0.14, delay: 0.3, ease: 'power2.out' })
     }, rootRef)
     return () => ctx.revert()
@@ -129,7 +165,22 @@ export default function Cover() {
       ref={rootRef}
       className="atlas-ground fixed inset-0 z-50 flex touch-none flex-col items-center justify-center overflow-hidden px-5 py-8"
     >
-      <div ref={cardRef} className="cartouche w-full max-w-[780px] px-6 py-9 text-center sm:px-14 sm:py-11">
+      {/* Drawings dropped on the map, partly under the title block so they never cover the words */}
+      {dropped.map(({ place, spot, tilt, scale, aspect }, i) => (
+        <div
+          key={place.key}
+          data-dropped
+          aria-hidden="true"
+          className="absolute z-0"
+          style={{ ...spot, width: `calc(clamp(100px, 18vw, 230px) * ${scale})` }}
+        >
+          <div className="plate p-1.5 sm:p-2" style={{ transform: `rotate(${tilt}deg)` }}>
+            <Sketch place={place} aspect={aspect} feather="vignette" delay={0.6 + i * 0.35} />
+          </div>
+        </div>
+      ))}
+
+      <div ref={cardRef} className="cartouche z-10 w-full max-w-[780px] px-6 py-9 text-center sm:px-14 sm:py-11">
         <Compass className="absolute -top-10 -right-6 h-24 w-24 text-graphite/80 sm:-top-12 sm:-right-9 sm:h-32 sm:w-32" />
 
         <p data-reveal className="font-sans text-[10px] tracking-[0.34em] text-umber uppercase sm:text-[11px]">
@@ -155,27 +206,6 @@ export default function Cover() {
         <p data-reveal className="font-sans mt-2 text-[10.5px] tracking-[0.28em] text-umber uppercase">
           &mdash; George Sand
         </p>
-
-        <div
-          data-reveal
-          className="mt-7 grid grid-cols-3 gap-3 sm:gap-5 [@media(max-height:680px)]:hidden"
-        >
-          {VIGNETTES.map((key, i) => {
-            const place = placeByKey(key)
-            return (
-              <figure
-                key={key}
-                className="plate p-1.5 pb-2 sm:p-2 sm:pb-2.5"
-                style={{ transform: `rotate(${VIGNETTE_TILT[i]}deg)` }}
-              >
-                <Sketch place={place} aspect={1.1} feather="vignette" delay={0.4 + i * 0.3} />
-                <figcaption className="font-title mt-1.5 truncate text-[0.72rem] tracking-[0.08em] text-graphite sm:text-[0.85rem]">
-                  {place.name}
-                </figcaption>
-              </figure>
-            )
-          })}
-        </div>
 
         <button
           data-reveal
