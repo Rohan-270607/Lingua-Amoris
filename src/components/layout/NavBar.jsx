@@ -54,17 +54,20 @@ export default function NavBar() {
 
           <NavLink
             to="/letter"
-            aria-label="A locked letter"
-            title="A locked letter"
+            aria-label="A letter"
+            title="A letter"
             className={({ isActive }) =>
               'flex items-center px-1.5 py-2 transition-colors duration-300 sm:px-2.5 ' +
               (isActive ? 'text-burgundy' : 'text-umber hover:text-graphite')
             }
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="h-[18px] w-[18px]" aria-hidden="true">
-              <rect x="5" y="10.5" width="14" height="9.5" rx="1.6" />
-              <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" strokeLinecap="round" />
-              <circle cx="12" cy="15.2" r="1.1" fill="currentColor" stroke="none" />
+            {/* a small hibiscus, the flower that keeps the letter */}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" className="h-[20px] w-[20px]" aria-hidden="true">
+              {[0, 72, 144, 216, 288].map((a) => (
+                <path key={a} transform={`rotate(${a} 12 12)`} d="M12 12C10.6 10.4 8.7 8.3 9 5.7 9.3 3.7 11 3 12 3.5 13.3 2.9 15 3.8 15.1 5.8 15.2 8.3 13.3 10.5 12 12Z" />
+              ))}
+              <path d="M12 12l4.3-4.7" strokeLinecap="round" />
+              <circle cx="16.8" cy="6.8" r="1" fill="currentColor" stroke="none" />
             </svg>
           </NavLink>
 

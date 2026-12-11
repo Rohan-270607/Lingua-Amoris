@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
-import LetterLock from '../components/letter/LetterLock'
+import SealedEnvelope from '../components/letter/SealedEnvelope'
 import LoveLetter from '../components/letter/LoveLetter'
 import { useLetter } from '../hooks/useLetter'
 
@@ -15,12 +15,14 @@ const readOpen = () => {
 }
 
 /**
- * A letter behind a four-digit code. Once opened it stays open for this visit only: closing the tab
- * (or choosing "Seal it again") puts the wax back.
+ * A letter behind a password, kept by a hibiscus. Once opened it stays open for this visit only: closing the tab
+ * (or folding it away) gives it back to the envelope.
  */
 export default function Letter() {
   const { letter, save } = useLetter()
   const [opened, setOpened] = useState(readOpen)
+  // True when the envelope is shown because the letter was just folded away (so it plays sealing).
+  const [sealing, setSealing] = useState(false)
 
   const set = (value) => {
     try {
@@ -37,9 +39,24 @@ export default function Letter() {
     <div className="pt-8 pb-6 sm:pt-12">
       <AnimatePresence mode="wait" initial={false}>
         {opened ? (
-          <LoveLetter key="letter" letter={letter} onSave={save} onLock={() => set(false)} />
+          <LoveLetter
+            key="letter"
+            letter={letter}
+            onSave={save}
+            onLock={() => {
+              setSealing(true)
+              set(false)
+            }}
+          />
         ) : (
-          <LetterLock key="lock" onUnlock={() => set(true)} />
+          <SealedEnvelope
+            key="lock"
+            sealing={sealing}
+            onUnlock={() => {
+              setSealing(false)
+              set(true)
+            }}
+          />
         )}
       </AnimatePresence>
     </div>
