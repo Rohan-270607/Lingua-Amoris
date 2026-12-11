@@ -13,6 +13,8 @@
   --font-serif: "IM Fell English", "Tiro Devanagari Hindi", Georgia, serif;
   --font-hand: "Caveat", "Tiro Devanagari Hindi", cursive;
   --font-sans: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  --font-script: "Pinyon Script", "Italianno", "Tiro Devanagari Hindi", cursive;
+  --font-pen: "Italianno", "IM Fell English", "Tiro Devanagari Hindi", cursive;
 
   /* Parchment, lightest to darkest */
   --color-parch-3: #f6edd2;

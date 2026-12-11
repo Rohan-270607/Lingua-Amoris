@@ -4,6 +4,7 @@ import Cover from './pages/Cover'
 import Archive from './pages/Archive'
 import Add from './pages/Add'
 import Journal from './pages/Journal'
+import Letter from './pages/Letter'
 import Credits from './pages/Credits'
 import NotFound from './pages/NotFound'
 
@@ -20,6 +21,7 @@ export default function App() {
       <Route element={<RootLayout />}>
         <Route path="archive" element={<Archive />} />
         <Route path="journal" element={<Journal />} />
+        <Route path="letter" element={<Letter />} />
         <Route path="add" element={<Add />} />
         <Route path="credits" element={<Credits />} />
         <Route path="*" element={<NotFound />} />
