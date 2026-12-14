@@ -7,7 +7,7 @@ import Postmark from '../Postmark'
 import Hibiscus from './Hibiscus'
 import { PAPER, PAPER_BACK, SHEET_SHADOW, deckleEdge } from './parts'
 import { placeByKey } from '../../lib/places'
-import { STARTER_LETTER } from '../../hooks/useLetter'
+import { STARTER_LETTER } from '../../lib/letter'
 
 const todayLong = () =>
   new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -179,6 +179,9 @@ export default function LoveLetter({ letter, onSave, onLock }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(letter)
   const [kept, setKept] = useState(false)
+  const [saving, setSaving] = useState(false)
+  // Saving failed (offline, say): the words stay in the editor, untouched, to try again.
+  const [unsaved, setUnsaved] = useState(false)
   const [folding, setFolding] = useState(false)
   const stampPlace = placeByKey('dove')
   const rootRef = useRef(null)
@@ -288,8 +291,15 @@ export default function LoveLetter({ letter, onSave, onLock }) {
     setKept(false)
     setEditing(true)
   }
-  const save = () => {
-    onSave(draft)
+  const save = async () => {
+    setSaving(true)
+    setUnsaved(false)
+    const ok = await onSave(draft)
+    setSaving(false)
+    if (!ok) {
+      setUnsaved(true)
+      return
+    }
     setEditing(false)
     setKept(true)
     window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
@@ -370,8 +380,13 @@ export default function LoveLetter({ letter, onSave, onLock }) {
       <div data-controls className="mx-auto mt-16 flex max-w-[740px] flex-col items-center gap-4">
         {editing ? (
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <button type="button" onClick={save} className={btn + ' bg-graphite text-parch-2 hover:bg-burgundy'}>
-              Save letter
+            <button
+              type="button"
+              onClick={save}
+              disabled={saving}
+              className={btn + ' bg-graphite text-parch-2 hover:bg-burgundy disabled:opacity-60'}
+            >
+              {saving ? 'Keeping it…' : 'Save letter'}
             </button>
             <button type="button" onClick={() => setEditing(false)} className={btn + ' border border-rule text-umber hover:text-graphite'}>
               Cancel
@@ -390,8 +405,12 @@ export default function LoveLetter({ letter, onSave, onLock }) {
           </button>
         )}
 
-        <p role="status" className="font-hand h-6 text-[1.35rem] leading-none text-burgundy">
-          {kept ? 'Kept, just as written.' : ''}
+        <p role="status" className="font-hand min-h-6 max-w-[26rem] text-center text-[1.35rem] leading-tight text-burgundy">
+          {unsaved
+            ? 'It couldn’t be kept just now. Your words are still here; try again.'
+            : kept
+              ? 'Kept, just as written — on every device.'
+              : ''}
         </p>
 
         <button

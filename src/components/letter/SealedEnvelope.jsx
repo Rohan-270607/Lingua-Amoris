@@ -4,13 +4,6 @@ import gsap from 'gsap'
 import Hibiscus from './Hibiscus'
 import { ENVELOPE, PAPER_BACK } from './parts'
 
-/**
- * The word that opens the letter. This is a latch, not a vault: it keeps the letter from being
- * opened by accident, but the page is still part of the site's code.
- */
-const PASSWORD = '0607'
-const NUMERIC = /^\d+$/.test(PASSWORD)
-
 const EDGE = 'rgba(111, 97, 68, 0.45)'
 
 /**
@@ -19,13 +12,15 @@ const EDGE = 'rgba(111, 97, 68, 0.45)'
  * `sealing` plays it the other way: the letter slips back in, the flap closes and the flower
  * settles on it again.
  */
-export default function SealedEnvelope({ onUnlock, sealing = false }) {
+export default function SealedEnvelope({ onTry, onUnlock, sealing = false }) {
   const reduce = useReducedMotion()
   const scope = useRef(null)
   const ctx = useRef(null)
   const input = useRef(null)
   const [word, setWord] = useState('')
   const [wrong, setWrong] = useState(false)
+  // The letter couldn't be reached (offline, or the database is asleep): not the same as wrong.
+  const [trouble, setTrouble] = useState(false)
   const [phase, setPhase] = useState(sealing && !reduce ? 'sealing' : 'idle')
 
   useLayoutEffect(() => {
@@ -112,11 +107,28 @@ export default function SealedEnvelope({ onUnlock, sealing = false }) {
     })
   }
 
-  const submit = (event) => {
+  // The password is checked by the database, never here: the site's code doesn't contain it.
+  const submit = async (event) => {
     event.preventDefault()
     if (phase !== 'idle' || !word.trim()) return
-    if (word.trim() === PASSWORD) open()
-    else reject()
+    setPhase('checking')
+    setWrong(false)
+    setTrouble(false)
+    let right = false
+    try {
+      right = await onTry(word.trim())
+    } catch {
+      setPhase('idle')
+      setTrouble(true)
+      window.setTimeout(() => input.current?.focus(), 0)
+      return
+    }
+    if (right) {
+      open()
+    } else {
+      setPhase('idle')
+      reject()
+    }
   }
 
   const busy = phase !== 'idle'
@@ -207,9 +219,11 @@ export default function SealedEnvelope({ onUnlock, sealing = false }) {
                 value={word}
                 onChange={(e) => {
                   setWrong(false)
+                  setTrouble(false)
                   setWord(e.target.value)
                 }}
-                inputMode={NUMERIC ? 'numeric' : 'text'}
+                // The password is digits for now, so phones show the number pad.
+                inputMode="numeric"
                 autoComplete="off"
                 autoCapitalize="none"
                 spellCheck={false}
@@ -232,11 +246,13 @@ export default function SealedEnvelope({ onUnlock, sealing = false }) {
             <p role="status" className="font-hand mt-4 h-7 text-[1.4rem] leading-none text-burgundy">
               {wrong
                 ? 'That is not the word.'
-                : phase === 'opening'
-                  ? 'The hibiscus opens…'
-                  : phase === 'sealing'
-                    ? 'Folding it away…'
-                    : ''}
+                : trouble
+                  ? 'The letter can’t be reached just now. Try again.'
+                  : {
+                      checking: 'The hibiscus is listening…',
+                      opening: 'The hibiscus opens…',
+                      sealing: 'Folding it away…',
+                    }[phase] ?? ''}
             </p>
           </form>
         </div>
