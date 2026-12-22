@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>The hibiscus, moment by moment</title>
+<style>body { margin: 0; background: #0d3539; color: #fff; display: grid; grid-template-columns: repeat(4, 1fr); font: 13px sans-serif; } figure { margin: 0; position: relative; aspect-ratio: 1770 / 1500; overflow: hidden; } figure > * { position: absolute; inset: 0 0 auto; width: 100%; } b { z-index: 2; padding: 4px; } canvas.gl { position: fixed; left: -3000px; width: 700px; aspect-ratio: 1770 / 2180; }</style>
+<body><script type="module">
+import { createBloom, MARGIN } from '../../src/lib/bloom.js'
+import { hibiscusUrl, picture } from '../../src/lib/pictures.js'
+const ask = new URLSearchParams(location.search)
+const at = (ask.get('at') ?? '0,.12,.24,.34,.42,.5,.58,.66,.74,.82,.9,1').split(',').map(Number)
+const add = (p, ...what) => {
+  const f = document.body.appendChild(document.createElement('figure'))
+  f.append(Object.assign(document.createElement('b'), { textContent: p }), ...what)
+  return f
+}
+const gl = document.body.appendChild(Object.assign(document.createElement('canvas'), { className: 'gl' }))
+const copy = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h })
+if (ask.get('of') === 'ribbon') {
+  // Loaded only when asked for, like the rest: this page is a workbench, not part of the site.
+  const { createRibbon } = await import('../../src/lib/ribbon.js')
+  gl.style.cssText = 'width:672px;aspect-ratio:auto;height:932px'
+  const ribbon = createRibbon(gl)
+  for (const p of at) {
+    ribbon.draw(p)
+    const s = copy(gl.width, gl.height)
+    s.getContext('2d').drawImage(gl, 0, 0)
+    s.style.background = '#cbb793'
+    add(p, s).style.aspectRatio = '672/932'
+  }
+} else if (ask.get('of') === 'rose') {
+  const { dried } = await import('../../src/lib/dry.js')
+  document.body.style.background = '#f7edd6'
+  document.body.style.color = '#000'
+  for (const i of (ask.get('rose') ?? '0,3,5').split(',')) {
+    for (const p of at) {
+      const s = copy(10, 10)
+      const pic = await dried(Number(i), p, 640)
+      Object.assign(s, { width: pic.width, height: pic.height })
+      s.getContext('2d').drawImage(pic, 0, 0)
+      s.style.cssText = 'height:100%;object-fit:contain'
+      add(p, s).style.aspectRatio = '3/4'
+    }
+  }
+} else {
+  const pics = await Promise.all(['petal-0', 'petal-1', 'petal-2', 'petal-3', 'cup', 'column'].map((n) => picture(hibiscusUrl(n))))
+  const plant = await picture(hibiscusUrl('plant'))
+  const bloom = createBloom(gl, pics)
+  for (const p of at) {
+    bloom.draw(p)
+    const [w, h] = [600, Math.round((600 * 2180) / 1770)]
+    const s = copy(w, h)
+    const c = s.getContext('2d')
+    c.drawImage(plant, 0, 0, w, h)
+    c.drawImage(gl, -w * MARGIN, -h * MARGIN, w * (1 + 2 * MARGIN), h * (1 + 2 * MARGIN))
+    add(p, s)
+  }
+}
+document.title = 'ready'
+</script></body>

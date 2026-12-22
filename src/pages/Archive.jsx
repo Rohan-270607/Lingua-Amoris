@@ -6,9 +6,9 @@ import OpenVerse from '../components/OpenVerse'
 import { Unreachable } from '../components/Notices'
 import { KeepButton, Text } from '../components/Verse'
 import { RibbonIcon } from '../components/icons'
-import { Painting } from '../components/pictures'
+import { Night, Painting } from '../components/pictures'
 import { reduced } from '../hooks/useMedia'
-import { wander } from '../lib/mural'
+import { NIGHT_CLIMB, wander } from '../lib/mural'
 import { sizeOf } from '../lib/verses'
 import { useQuotes } from '../store/QuotesContext'
 
@@ -112,6 +112,7 @@ export default function Archive() {
   return (
     <main className="rs-room">
       <aside className="rs-rail">
+        <Night sprigs={NIGHT_CLIMB} strength={0.62} />
         <Nav />
         <Epigraph />
         {quotes.length > 0 && <Languages {...{ language, setLanguage, onlyKept, setOnlyKept }} />}

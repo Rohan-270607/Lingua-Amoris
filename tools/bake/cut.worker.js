@@ -172,7 +172,7 @@ self.onmessage = async ({ data: { id, url, trim = 0.022, reach = 20, flowers = [
     const h = y1 - y0 + 1
     const out = new OffscreenCanvas(w, h)
     out.getContext('2d').putImageData(im, -x0, -y0)
-    self.postMessage({ id, blob: await out.convertToBlob({ type: 'image/webp', quality: 0.92 }), w, h })
+    self.postMessage({ id, blob: await out.convertToBlob({ type: 'image/webp', quality: 0.92 }), w, h, x: x0, y: y0 })
   } catch (e) {
     self.postMessage({ id, error: String(e) })
   }

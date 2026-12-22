@@ -1,67 +1,12 @@
-import { cut } from './cut'
-import { ROSES } from './roses'
+import { needsBig, picture, pour, roseUrl } from './pictures'
 
 /**
  * A rose mural on turquoise glass. The roses are Redouté's, repainted the way a screen painter would
  * lay them: a few flat tones each, malachite for the leaves. The painting is one continuous thing;
  * every leaf of the screen shows its own stretch of it.
  */
-const smooth = (t) => t * t * (3 - 2 * t)
-/** Few tones, with soft steps between them, as mineral pigment settles. */
-const settle = (v, n) => {
-  const k = v * n
-  const f = Math.floor(k)
-  return (f + smooth(Math.min(1, Math.max(0, (k - f - 0.28) / 0.44)))) / n
-}
-const LEAF = [[14, 44, 38], [28, 82, 62], [62, 126, 88], [136, 172, 118]]
-const along = (stops, t) => {
-  const k = Math.min(0.9999, Math.max(0, t)) * (stops.length - 1)
-  const i = Math.floor(k)
-  return stops[i].map((c, j) => c + (stops[i + 1][j] - c) * (k - i))
-}
-
-function pigment(c, w, h) {
-  const im = c.getImageData(0, 0, w, h)
-  const d = im.data
-  for (let i = 0; i < d.length; i += 4) {
-    if (!d[i + 3]) continue
-    const [r, g, b] = [d[i], d[i + 1], d[i + 2]]
-    const lum = (r * 0.3 + g * 0.59 + b * 0.11) / 255
-    const leaf = Math.min(1, Math.max(0, (g - r * 0.93 + 4) / 22)) * (r > 205 ? 0 : 1)
-    const v = settle(Math.min(1, lum * 1.04), 7)
-    const k = lum > 0.02 ? v / lum : 1
-    const mid = v * 255
-    const petal = [r, g, b].map((n) => Math.min(255, mid + (n * k - mid) * 1.24))
-    const green = along(LEAF, (settle(Math.min(1, lum * 1.5), 6) - 0.08) * 1.12)
-    d[i] = petal[0] + (green[0] - petal[0]) * leaf
-    d[i + 1] = petal[1] + (green[1] - petal[1]) * leaf
-    d[i + 2] = petal[2] + (green[2] - petal[2]) * leaf
-  }
-  c.putImageData(im, 0, 0)
-}
-
-const painted = new Map()
-/** One rose, repainted once and then reused everywhere. Resolves to null if it can't be had. */
-export function paint(i) {
-  if (!painted.has(i)) {
-    painted.set(i, (async () => {
-      const got = await cut(ROSES[i])
-      if (got.whole) throw new Error('no rose')
-      const img = new Image()
-      img.src = got.url
-      await img.decode()
-      const s = Object.assign(document.createElement('canvas'), { width: got.w, height: got.h })
-      const c = s.getContext('2d', { willReadFrequently: true })
-      c.drawImage(img, 0, 0)
-      pigment(c, got.w, got.h)
-      return createImageBitmap(s)
-    })().catch(() => {
-      painted.delete(i)
-      return null
-    }))
-  }
-  return painted.get(i)
-}
+/** One repainted rose. Resolves to null if it can't be had. */
+const paint = (i, big) => picture(roseUrl(i, 'painted', big)).catch(() => null)
 
 const chance = (seed) => () => {
   seed = (seed + 0x6d2b79f5) | 0
@@ -71,17 +16,9 @@ const chance = (seed) => () => {
 }
 
 /* --------------------------------------------------------------------------------- the glass */
-/** One rolled sheet, made off to the side so the screen can unfold meanwhile (glass.worker.js). */
+/** One rolled sheet, shared by every leaf. */
 let pane
-const poured = () => (pane ??= new Promise((done, fail) => {
-  const w = new Worker(new URL('./glass.worker.js', import.meta.url), { type: 'module' })
-  w.onmessage = ({ data }) => {
-    w.terminate()
-    done(data)
-  }
-  w.onerror = fail
-  w.postMessage(0)
-}).catch(() => {
+const poured = () => (pane ??= pour().catch(() => {
   pane = null
   return null
 }))
@@ -94,7 +31,7 @@ async function glaze(c, w, h, seed, behind) {
   if (!made) return undefined
   const { sheet, face } = made
   const any = chance(seed * 733 + 29)
-  const [W, H] = [sheet.width, sheet.height]
+  const [W, H] = [face.width, face.height]
   // A wide wall is several pieces melted together at their edges, so the dimples stay their size.
   const many = w / h > 1.2
   const k = many ? (h / H) * 1.3 : Math.max(h / H, w / W)
@@ -163,7 +100,7 @@ export const sprig = (rose, x, y, tall, lean, flip = 0) => ({ rose, x, y, tall, 
 
 export async function paintLeaf(c, { at, w, h, sprigs, seed = at, behind = false }) {
   const near = sprigs.filter((s) => Math.abs(s.x - at - 0.5) * w < w / 2 + s.tall * h * 1.05)
-  const roses = await Promise.all(near.map((s) => paint(s.rose)))
+  const roses = await Promise.all(near.map((s) => paint(s.rose, !behind && needsBig(s.tall * h))))
   const finish = await glaze(c, w, h, seed + 1, behind)
   c.imageSmoothingQuality = 'high'
   near.forEach((s, i) => {
@@ -236,3 +173,47 @@ export const card = (n) => [
   sprig((n + 3) % 16, 0.08, 1.08, 0.98, -9), sprig((n + 7) % 16, 0.93, 1.08, 1, 8), sprig((n + 10) % 16, 0.27, 1.12, 0.82, -3, 1),
   sprig((n + 5) % 16, 0.75, 1.12, 0.84, 5), sprig((n + 1) % 16, 0.98, 0.34, 0.5, -70), sprig(n, 0.5, 1.2, 1.18, 2),
 ]
+
+/* ------------------------------------------------------------------------------ after dark */
+/** The same roses by night: all their colour gone to one deep teal, only the light on them left. */
+export async function paintNight(c, { w, h, sprigs, strength = 0.5 }) {
+  const roses = await Promise.all(sprigs.map((s) => paint(s.rose)))
+  sprigs.forEach((s, i) => {
+    const pic = roses[i]
+    if (!pic) return
+    const [tall, wide] = [s.tall * h, (s.tall * h * pic.naturalWidth) / pic.naturalHeight]
+    const dark = Object.assign(document.createElement('canvas'), { width: Math.ceil(wide), height: Math.ceil(tall) })
+    const g = dark.getContext('2d')
+    g.imageSmoothingQuality = 'high'
+    const lay = () => g.drawImage(pic, 0, 0, dark.width, dark.height)
+    lay()
+    g.globalCompositeOperation = 'color'
+    g.fillStyle = '#2a8a86'
+    g.fillRect(0, 0, dark.width, dark.height)
+    // Nothing shines out of the ground: the stems sink into the dark.
+    g.globalCompositeOperation = 'multiply'
+    const dusk = g.createLinearGradient(0, 0, 0, dark.height)
+    dusk.addColorStop(0, '#d5efe6')
+    dusk.addColorStop(0.55, '#7fb5ae')
+    dusk.addColorStop(1, '#1b4a4d')
+    g.fillStyle = dusk
+    g.fillRect(0, 0, dark.width, dark.height)
+    g.globalCompositeOperation = 'destination-in'
+    lay()
+    c.save()
+    c.translate(s.x * w, s.y * h)
+    c.rotate((s.lean * Math.PI) / 180)
+    if (s.flip) c.scale(-1, 1)
+    c.globalAlpha = strength
+    c.drawImage(dark, -wide / 2, -tall, wide, tall)
+    c.restore()
+  })
+}
+/** In from both lower corners of a page. */
+export const NIGHT = [
+  sprig(5, 0.015, 1.06, 0.84, 9), sprig(0, 0.115, 1.1, 0.6, -5), sprig(12, 0.21, 1.12, 0.4, 8),
+  sprig(7, 0.985, 1.06, 0.86, -9), sprig(15, 0.885, 1.1, 0.6, 5), sprig(6, 0.79, 1.12, 0.4, -8),
+]
+export const NIGHT_SMALL = [sprig(5, 0.02, 1.02, 0.44, 8), sprig(12, 0.34, 1.05, 0.27, 6), sprig(7, 0.98, 1.02, 0.46, -8), sprig(6, 0.68, 1.05, 0.28, -6)]
+/** One tall climber for the panel beside the screen. */
+export const NIGHT_CLIMB = [sprig(9, 1.02, 0.7, 0.34, -30), sprig(12, 0.02, 0.84, 0.4, 14), sprig(5, 0.66, 1.03, 0.56, -7), sprig(0, 0.1, 1.08, 0.36, 8)]

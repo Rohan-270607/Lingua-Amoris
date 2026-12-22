@@ -7,30 +7,23 @@ import { ArrowIcon, BackIcon } from '../icons'
 import { Cropped, Cut } from '../pictures'
 import KeepOnline from './KeepOnline'
 import Note from './Note'
+import Pressed, { Dried } from './Pressed'
+import Ribbon from './Ribbon'
 import { reduced, useNarrow } from '../../hooks/useMedia'
-import { fade, howLong } from '../../lib/ageing'
+import { TIMES, condition, fade, howLong, later } from '../../lib/ageing'
 import { byMonth, timeOfDay, weekday } from '../../lib/journal'
+import { UNTIES } from '../../lib/ribbon'
 import { MARBLE, ROSES, SILK } from '../../lib/roses'
 import { roseOf, shortDate, sizeOf } from '../../lib/verses'
 import { useQuotes } from '../../store/QuotesContext'
 
-/** A pressed rose held down with a paper strap. It is as old as its verse: it browns, and stains the page. */
-function Pressed({ n, since }) {
-  const p = ROSES[n]
-  return (
-    <span className="bk-pressed" style={{ '--age': (since ? fade(since, Date.now()) : 0.5).toFixed(3) }}>
-      <Cut p={p} className="bk-stain" aria-hidden="true" /><Cut p={p} alt={p.name} /><i className="bk-strap" />
-    </span>
-  )
-}
-
-function Plate({ journal }) {
+function Plate({ journal, now }) {
   const { quotes, languages, numbers } = useQuotes()
   const [newest, first] = [quotes[0], quotes.at(-1)]
   return (
     <div className="bk-page bk-plate">
       <div className="bk-rule">
-        <Pressed n={newest ? roseOf(numbers, newest.id) : 0} since={newest?.createdAt} />
+        <Pressed n={newest ? roseOf(numbers, newest.id) : 0} age={newest ? fade(newest.createdAt, now) : 0} />
         <label><span>This book is kept by</span>
           <input value={journal.keeper} maxLength={40} placeholder="Your name" onChange={(e) => journal.setKeeper(e.target.value)} />
         </label>
@@ -58,19 +51,20 @@ function Contents({ months, starts, indexAt, newest, setNewest, turnTo }) {
         <button type="button" aria-pressed={newest} onClick={() => setNewest(true)}>Newest first</button>
         <button type="button" aria-pressed={!newest} onClick={() => setNewest(false)}>Oldest first</button>
       </div>
-      <span className="bk-pressed" aria-hidden="true"><Cut p={ROSES[6]} /><i className="bk-strap" /></span>
+      <span className="bk-pressed" style={{ '--age': 0.9 }} aria-hidden="true"><Dried n={6} age={0.92} /></span>
     </div>
   )
 }
 
-function Entry({ journal, entry, no }) {
+function Entry({ journal, entry, no, now }) {
   const { numbers } = useQuotes()
   const { quote, first, month } = entry
   const send = useSend()
   const d = new Date(quote.createdAt)
+  const age = fade(quote.createdAt, now)
   return (
     <article className="bk-page bk-entry" data-lay={entry.lay} data-size={sizeOf(quote)}>
-      <Pressed n={roseOf(numbers, quote.id)} since={quote.createdAt} />
+      <Pressed n={roseOf(numbers, quote.id)} age={age} />
       <header>
         <b>{d.getDate()}</b>
         <p>{month ?? d.toLocaleDateString('en-GB', { month: 'long' })}<span>{weekday(d)}, {timeOfDay(d)}</span></p>
@@ -78,7 +72,7 @@ function Entry({ journal, entry, no }) {
       <div className="bk-said">
         <Text quote={quote} />
         <p className="by">{quote.author || 'Anonymous'}</p>
-        <p className="bk-tongue">{first ? 'The first in ' + quote.language : quote.language}. Pressed {howLong(quote.createdAt, Date.now())}.</p>
+        <p className="bk-tongue">{first ? 'The first in ' + quote.language : quote.language}. Pressed {howLong(quote.createdAt, now)}, {condition(age)}.</p>
         <button type="button" className="textlink" onClick={() => send(quote)}>Send as a postcard</button>
       </div>
       <Note key={quote.id} note={journal.notes[quote.id]} save={(note) => journal.setNote(quote.id, note)} />
@@ -87,20 +81,23 @@ function Entry({ journal, entry, no }) {
   )
 }
 
-function Found() {
+function Found({ now, ahead, setAhead }) {
   const { quotes } = useQuotes()
   const n = Math.min(quotes.length, ROSES.length)
   return (
     <div className="bk-page bk-found">
-      <h2>{n} of {ROSES.length} roses painted</h2>
+      <h2>{n} of {ROSES.length} roses pressed</h2>
       <ul>
         {ROSES.map((p, i) => (
-          <li key={p.name} data-missing={i >= n || undefined} style={i < n ? { '--age': fade(quotes.at(-1 - i).createdAt, Date.now()).toFixed(3) } : undefined}>
-            {i < n ? <Cut p={p} /> : <span />}
+          <li key={p.name} data-missing={i >= n || undefined}>
+            {i < n ? <Dried n={i} age={fade(quotes.at(-1 - i).createdAt, now)} /> : <span />}
             <p>{i < n ? p.name : 'Not yet found'}</p>
           </li>
         ))}
       </ul>
+      <div className="bk-order" role="group" aria-label="See the whole book as it will look">
+        {TIMES.map(([days, name]) => <button key={days} type="button" aria-pressed={ahead === days} onClick={() => setAhead(days)}>{name}</button>)}
+      </div>
     </div>
   )
 }
@@ -121,17 +118,6 @@ const End = ({ close }) => (
   </div>
 )
 
-const Bow = () => (
-  <svg className="bk-bow" viewBox="0 0 200 150" aria-hidden="true">
-    <path className="bk-tail" d="M96 62C84 88 66 112 40 142l16-2 8 9c22-30 34-58 40-84z" />
-    <path className="bk-tail" d="M104 62c10 28 26 52 54 76l-16 1-6 10c-26-26-36-56-40-84z" />
-    <path className="bk-loop" d="M100 58C78 20 40 4 18 14c-20 10-14 44 8 54 20 9 52 4 74-10z" />
-    <path className="bk-loop" d="M100 58c22-38 60-54 82-44 20 10 14 44-8 54-20 9-52 4-74-10z" />
-    <path className="bk-in" d="M100 58C82 36 56 22 36 28M100 58c18-22 44-36 64-30M100 58C80 62 54 62 38 52M100 58c20 4 46 4 62-6" />
-    <path className="bk-knot" d="M88 48c8-5 16-5 24 0 3 7 3 14 0 21-8 4-16 4-24 0-3-7-3-14 0-21z" />
-  </svg>
-)
-
 /**
  * The journal is one object from beginning to end: a bound book tied with ribbon. Untying it, its
  * cover swings on the hinge, the marbled leaf follows, and every page after that is a real leaf with
@@ -146,6 +132,10 @@ export default function Book({ journal, journalOpen, setJournalOpen }) {
   const [at, setAt] = useState(0)
   const [stage, setStage] = useState(journalOpen ? 2 : 0)
   const [loose, setLoose] = useState(journalOpen)
+  // The roses dry with their verses. The last pages can show the whole book as it will be later on.
+  const [today] = useState(() => Date.now())
+  const [ahead, setAhead] = useState(0)
+  const now = today + later(ahead)
   const timers = useRef([])
   const room = useRef(null)
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
@@ -180,22 +170,23 @@ export default function Book({ journal, journalOpen, setJournalOpen }) {
     return (now > was ? i - lo : hi - 1 - i) * Math.min(110, 700 / (hi - lo))
   }
 
-  const later = (fn, ms) => timers.current.push(setTimeout(fn, reduced() ? 0 : ms))
+  const after = (fn, ms) => timers.current.push(setTimeout(fn, reduced() ? 0 : ms))
   const open = () => {
     if (loose) return
     setAt(0)
     setLoose(true)
-    later(() => setStage(1), 1050)
-    later(() => {
+    after(() => setStage(1), UNTIES * 0.9)
+    after(() => {
       setStage(2)
       setJournalOpen(true)
       room.current?.focus({ preventScroll: true })
-    }, 2150)
+    }, UNTIES * 0.9 + 1100)
   }
   const close = () => {
     setStage(0)
     setJournalOpen(false)
-    later(() => setLoose(false), 1500)
+    setAhead(0)
+    after(() => setLoose(false), 1500)
   }
   const turnTo = (p) => setAt(Math.max(0, Math.min(pages.length - 1, p)))
   const next = () => turnTo(spread + step)
@@ -228,10 +219,10 @@ export default function Book({ journal, journalOpen, setJournalOpen }) {
   const page = (i) => {
     const p = pages[i]
     if (!p) return null
-    if (p.kind === 'plate') return <Plate journal={journal} />
+    if (p.kind === 'plate') return <Plate {...{ journal, now }} />
     if (p.kind === 'contents') return <Contents {...{ months, starts, indexAt, newest, setNewest, turnTo }} />
-    if (p.kind === 'entry') return <Entry journal={journal} entry={p} no={i + 1} />
-    if (p.kind === 'found') return <Found />
+    if (p.kind === 'entry') return <Entry {...{ journal, now }} entry={p} no={i + 1} />
+    if (p.kind === 'found') return <Found {...{ now, ahead, setAhead }} />
     if (p.kind === 'blank') return <Blank add={() => navigate('/add')} />
     return <End close={close} />
   }
@@ -279,7 +270,7 @@ export default function Book({ journal, journalOpen, setJournalOpen }) {
             </div>
           ))}
           <Cut p={ROSES[1]} className="bk-tucked" aria-hidden="true" />
-          <div className="bk-ribbon" aria-hidden="true"><i /><i /><Bow /></div>
+          <Ribbon loose={loose} />
           {stage === 0 && <button type="button" className="bk-open" onClick={open} disabled={loose} aria-label="Open the journal" />}
         </div>
       </div>
@@ -288,7 +279,9 @@ export default function Book({ journal, journalOpen, setJournalOpen }) {
           <button type="button" className="icon-btn" aria-label="Previous page" disabled={spread === 0} onClick={prev}><BackIcon /></button>
           <p aria-live="polite">{single ? `Page ${here + 1}` : `Pages ${spread + 1} and ${spread + 2}`} of {pages.length}</p>
           <button type="button" className="icon-btn" aria-label="Next page" disabled={last} onClick={next}><ArrowIcon /></button>
-          <button type="button" className="textlink" onClick={close}>Close the book</button>
+          {ahead > 0
+            ? <button type="button" className="textlink" onClick={() => setAhead(0)}>Back to today</button>
+            : <button type="button" className="textlink" onClick={close}>Close the book</button>}
         </div>
       ) : (
         <p className="bk-bar bk-cue" data-off={loose || undefined}>Untie the ribbon to open the book</p>

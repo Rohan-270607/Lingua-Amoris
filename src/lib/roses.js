@@ -117,6 +117,15 @@ export const ROSES = [
   },
 ]
 
+/** Grows on the letter page. */
+export const HIBISCUS = {
+  name: 'Hibiscus rosa-sinensis',
+  by: 'Lena Lowis, Familiar Indian Flowers, 1878',
+  src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Flower-hibiscus-rosa-linensis.png/1920px-Flower-hibiscus-rosa-linensis.png',
+  page: 'https://commons.wikimedia.org/wiki/File:Flower-hibiscus-rosa-linensis.png',
+  lic: 'Public domain',
+}
+
 /** `crop` is how much of each side to leave out, in %: top, right, bottom, left. */
 export const SILK = {
   name: 'Embroidered binding',

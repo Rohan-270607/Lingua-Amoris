@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import Hibiscus from './Hibiscus'
+import { HibiscusPlant } from '../pictures'
+import { HIB_OPENS } from '../../lib/bloom'
+import { PAPER } from '../../lib/paper'
 import { reduced } from '../../hooks/useMedia'
 
 const SAYS = {
@@ -19,7 +21,7 @@ export default function Seal({ closing, onTry, onOpen }) {
   // Just folded away: the flower is still open, and closes now.
   useEffect(() => {
     alive.current = true
-    const t = closing ? setTimeout(() => setState('shut'), 60) : undefined
+    const t = closing ? setTimeout(() => setState('shut'), 500) : undefined
     return () => {
       alive.current = false
       clearTimeout(t)
@@ -41,7 +43,7 @@ export default function Seal({ closing, onTry, onOpen }) {
     if (!alive.current) return
     if (right) {
       setState('opening')
-      setTimeout(() => alive.current && onOpen(), reduced() ? 0 : 1500)
+      setTimeout(() => alive.current && onOpen(), reduced() ? 0 : HIB_OPENS + 350)
       return
     }
     setState('wrong')
@@ -53,8 +55,8 @@ export default function Seal({ closing, onTry, onOpen }) {
   return (
     <main className="page letter-shut" data-state={state}>
       <div className="seal">
-        <div className="seal-flower"><Hibiscus wash={false} /></div>
-        <form onSubmit={submit}>
+        <HibiscusPlant open={state === 'opening'} />
+        <form onSubmit={submit} style={PAPER}>
           <label htmlFor="letter-password">Tell the hibiscus the password</label>
           <div className="seal-row">
             <input

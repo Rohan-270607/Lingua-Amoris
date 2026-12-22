@@ -40,7 +40,7 @@ export default function Cover() {
       <div className="rg-hedge" aria-hidden="true">
         {(narrow ? HEDGE_SMALL : HEDGE).map(([rose, x, tall, lean]) => (
           <span key={rose} style={{ left: x + '%', height: tall + '%', zIndex: 100 - tall, '--k': Math.abs(x - 50) / 11, '--away': (x < 50 ? -1 : 1) * (64 - Math.abs(x - 50) * 0.5) + 'vw' }}>
-            <Bloom rose={rose} style={{ rotate: lean + 'deg' }} />
+            <Bloom rose={rose} tall={(tall / 100) * window.innerHeight} style={{ rotate: lean + 'deg' }} />
           </span>
         ))}
       </div>

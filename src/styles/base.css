@@ -20,15 +20,9 @@ textarea { resize: none; display: block; }
 .nav a { text-decoration: none; }
 .nav nav { display: flex; align-items: center; }
 .nav nav a { padding: .7rem .8rem; white-space: nowrap; }
-.nav-letter svg { width: 24px; height: 24px; display: block; }
-/* The hibiscus is drawn in burgundy; each look recolours it to its own ink. */
-.nav-letter svg *, .sheet-flower *, .ink-flower * { stroke: currentColor; }
-.nav-letter svg [fill]:not([fill="none"]), .sheet-flower [fill]:not([fill="none"]), .ink-flower [fill]:not([fill="none"]) { fill: currentColor; }
-
-/* At nav size only the outline of the flower survives. */
-.nav-letter [stroke-width="0.6"], .nav-letter [stroke-width="1.1"], .nav-letter circle { display: none; }
-.nav-letter [stroke-width="1.3"] { stroke-width: 9; } .nav-letter [stroke-width="4.2"] { stroke-width: 13; } .nav-letter [stroke-width="1.8"] { display: none; }
-.nav-letter svg { width: 27px; height: 27px; }
+.nav-letter img { display: block; width: 36px; height: auto; margin-block: -4px; transition: scale .35s cubic-bezier(.16, 1, .3, 1); }
+.nav-letter:hover img { scale: 1.12; }
+.nav nav .nav-letter[aria-current] { background: linear-gradient(var(--gold), var(--gold)) 50% calc(100% - .35rem) / 30px 2px no-repeat; }
 
 .langs { display: flex; flex-wrap: wrap; gap: .4rem; }
 .langs button { min-height: 40px; display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
@@ -72,18 +66,31 @@ textarea { resize: none; display: block; }
 .added img { width: 84px; height: 108px; object-fit: contain; }
 
 .note { margin-top: .3rem; }
-.letter-shut { min-height: calc(100dvh - 80px); display: grid; place-content: center; }
-.seal { display: grid; justify-items: center; gap: 1.6rem; text-align: center; width: min(430px, 86vw); }
-.seal-flower { width: min(250px, 58vw); }
-.seal-flower svg { width: 100%; overflow: visible; }
-.seal-flower [data-petal] { transform-origin: 100px 100px; scale: .8; transition: scale 1.3s cubic-bezier(.16, 1, .3, 1), rotate 1.3s cubic-bezier(.16, 1, .3, 1); }
-.letter-shut[data-state="opening"] [data-petal] { scale: 1.12; rotate: 14deg; }
-.letter-shut[data-state="wrong"] [data-petal] { scale: .58; rotate: -10deg; transition-duration: .4s; }
-.letter-shut[data-state="opening"] .seal { animation: seal-off .5s 1s forwards; }
+.night { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100lvh; pointer-events: none; opacity: 0; transition: opacity 1.2s; }
+.night[data-done] { opacity: 1; }
+
+.letter-shut { min-height: calc(100dvh - 150px); padding-block: 0 1rem; display: grid; place-content: center; }
+.seal { display: grid; justify-items: center; }
+/* The painted hibiscus, in layers of one size. The canvas over it draws the flower as it opens, and
+   reaches a little past the picture on every side (MARGIN in lib/bloom.js). */
+.hib { position: relative; aspect-ratio: 1770 / 2180; height: clamp(290px, 100dvh - 350px, 640px); }
+.hib img, .hib-bud { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
+.hib canvas { position: absolute; left: -8%; top: -8%; width: 116%; height: 116%; opacity: 0; pointer-events: none; }
+.hib-bud { transform-origin: 46% 57%; transition: transform .6s cubic-bezier(.3, 0, .2, 1); }
+.hib-leaf { transform-origin: 38% 22%; scale: .2; opacity: 0; transition: scale .9s, opacity .5s; }
+.hib-petal { opacity: 0; transition: opacity 1.2s; }
+.hib[data-open] .hib-leaf { opacity: 1; scale: 1; transition: scale 1.6s 1.4s cubic-bezier(.16, 1, .3, 1), opacity .7s 1.4s; }
+.hib[data-plain] .hib-bud { transition: opacity 1.2s; }
+.hib[data-plain][data-open] { .hib-petal { opacity: 1; } .hib-bud { opacity: 0; } }
+.letter-shut[data-state="checking"] .hib-bud { transform: scale(1.05, 1.02); }
+.letter-shut[data-state="wrong"] .hib-bud { transform: scale(.84, .97); }
+.letter-shut[data-state="opening"] .seal { animation: seal-off .45s 3.3s forwards; }
 @keyframes seal-off { to { opacity: 0; translate: 0 -30px; } }
-.seal form { display: grid; gap: .8rem; justify-items: center; }
-.seal-row { display: flex; gap: .6rem; justify-content: center; }
-.seal-row input { width: 150px; text-align: center; letter-spacing: .4em; min-height: 46px; }
+/* a slip of the letter's own paper, propped against the stem */
+.seal form { position: relative; display: grid; gap: .5rem; justify-items: center; text-align: center; width: min(27rem, 100vw - 2.5rem); margin-top: -1.1rem; padding: 1.1rem 1.4rem .7rem; }
+.seal-row { display: flex; gap: 1rem; justify-content: center; align-items: end; }
+.seal-row input { width: 9.5rem; text-align: center; letter-spacing: .4em; min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .hib *, .nav-letter img, .night, .seal { transition: none !important; animation: none !important; } }
 .letter-open { width: min(760px, 100% - 2rem); }
 .sheet { position: relative; padding: clamp(1.8rem, 7vw, 5rem); overflow: hidden; }
 /* where it was folded to go in its envelope */
@@ -92,7 +99,7 @@ textarea { resize: none; display: block; }
 .sheet textarea { overflow: hidden; }
 .l-body p { white-space: pre-line; } .l-body p + p { margin-top: 1.1em; }
 .l-closing { margin-top: 2em; }
-.sheet-flower { width: 60px; margin-top: 1.6rem; }
+.sheet-flower { width: 84px; height: auto; margin-top: 1.6rem; }
 .letter-actions { justify-content: center; margin-top: 2rem; }
 .foot { width: min(1120px, 100% - 2.5rem); margin: 0 auto; padding: 1rem 0 calc(2rem + env(safe-area-inset-bottom)); font-size: .9rem; }
 .credits-list { columns: 300px; margin-top: 2rem; li { break-inside: avoid; padding: .45rem 0; } }
@@ -109,5 +116,5 @@ textarea { resize: none; display: block; }
 }
 .nothing-say { font-size: 1.6rem; line-height: 1.25; }
 .nothing-why { max-width: 32rem; font-size: .9rem; }
-.seal-say { min-height: 1.6em; }
+.seal-say { min-height: 1.6em; font-size: .95rem; }
 .letter-actions p { width: 100%; min-height: 1.6em; text-align: center; }

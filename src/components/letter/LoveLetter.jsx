@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import Hibiscus from './Hibiscus'
+import { Hibiscus } from '../pictures'
 import { Painting } from '../pictures'
 import { reduced } from '../../hooks/useMedia'
 import { STARTER_LETTER } from '../../lib/letter'
@@ -103,7 +103,7 @@ export default function LoveLetter({ letter, onSave, onFold }) {
             {letter.from && <p className="l-from">{letter.from}</p>}
           </>
         )}
-        <Hibiscus wash={false} className="sheet-flower" />
+        <Hibiscus className="sheet-flower" />
       </article>
       <div className="letter-actions">
         {edit ? (

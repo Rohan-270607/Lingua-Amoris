@@ -1,6 +1,6 @@
-import { cut } from './cut'
 import { isRTL } from './languages'
 import { card, paintLeaf } from './mural'
+import { indexOf, picture, roseUrl } from './pictures'
 import { ROSES } from './roses'
 
 /**
@@ -18,21 +18,7 @@ const VERSE = (px) => `400 ${px}px "Shippori Mincho B1", "Tiro Devanagari Hindi"
 const BODY = (px) => `400 ${px}px "Zen Kaku Gothic New", sans-serif`
 
 /* ------------------------------------------------------------------------------- the pictures */
-const loaded = new Map()
-function load(p) {
-  if (!loaded.has(p.src)) {
-    const job = (async () => {
-      const plant = await cut(p)
-      if (plant.whole) throw new Error('no rose')
-      const res = await fetch(plant.url, { referrerPolicy: 'no-referrer' })
-      if (!res.ok) throw new Error('picture ' + res.status)
-      return createImageBitmap(await res.blob())
-    })()
-    job.catch(() => loaded.delete(p.src))
-    loaded.set(p.src, job)
-  }
-  return loaded.get(p.src)
-}
+const load = (p) => picture(roseUrl(indexOf(p), 'cut', true))
 
 /* ---------------------------------------------------------------------------------- the paper */
 let grain

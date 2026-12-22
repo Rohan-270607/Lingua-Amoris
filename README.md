@@ -45,9 +45,10 @@ the back, and saved as a picture.
 - **React 19**, **React Router 7**, **Vite 8**, plain CSS in `src/styles/`
 - **Supabase** (optional) for shared verses, the letter and the journal's notes
 
-The roses are Redouté's engravings, loaded from Wikimedia Commons, cut from their
-pages in a web worker and painted onto canvases on the visitor's device. The cut
-roses are kept in the browser's Cache Storage, so this happens once.
+The roses are Redouté's engravings from Wikimedia Commons, cut from their pages and
+repainted. That work, and the sheet of glass, is done once by [`tools/bake`](tools/bake)
+and the finished pictures live in `src/pictures`, so a visitor only downloads them. The
+hibiscus on the letter page, by Lena Lowis, is baked in layers so that its bud can open.
 
 ## Shared storage (optional)
 
@@ -104,8 +105,8 @@ src/
   hooks/                    the journal's notes, storage, dialogs, media queries
   lib/
     roses.js                the pictures, with their credits
-    cut.js, cut.worker.js   cutting a rose from its page
-    mural.js, glass.worker.js  painting the screen and the glass
+    pictures.js             the finished roses and glass, by size
+    mural.js                painting the screen
     postcard.js             drawing the postcard
     letter.js, journalOnline.js  the two things the password guards
   styles/                   base, journal, postcard, glass
