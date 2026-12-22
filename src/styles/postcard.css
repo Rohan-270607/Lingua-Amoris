@@ -1,0 +1,46 @@
+/* The writing table: the card lies on the glass-green ground, the pen and pictures beside it. */
+.pc {
+  --pc-table: #0d3539; --pc-on: #f6efdb; --pc-paper: #f7edd6; --pc-ink: #1d1a22; --pc-soft: #675a4d; --pc-red: #a3203a; --pc-line: #8fbfb5; --pc-pen: #0f5a60;
+  --pc-body: "Zen Kaku Gothic New", sans-serif; --pc-title: 400 1rem/1 "Shippori Mincho B1", serif;
+  position: fixed; inset: 0; z-index: 600; display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 410px); outline: 0; background: var(--pc-table); color: var(--pc-ink); font: 400 1.06rem/1.45 var(--pc-body); animation: pc-in .35s; }
+@keyframes pc-in { from { opacity: 0; } }
+.pc-table { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 1rem; padding: clamp(1rem, 4vw, 3.6rem) clamp(1rem, 4vw, 4rem) 1.4rem; min-width: 0; min-height: 0; }
+.pc-stage { position: relative; width: 100%; height: 100%; min-height: 0; display: grid; place-items: center; perspective: 2400px; }
+.pc-lift { opacity: 0; translate: 0 9vh; rotate: 5deg; transition: translate .9s cubic-bezier(.16, 1, .3, 1), rotate .9s cubic-bezier(.16, 1, .3, 1), opacity .4s; transform-style: preserve-3d; &[data-in] { opacity: 1; translate: 0; rotate: -1.4deg; } }
+.pc-card { position: relative; transform-style: preserve-3d; transition: transform 1.05s cubic-bezier(.5, .04, .18, 1); }
+.pc-side { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 2px 5px rgb(30 14 6 / .35); canvas { display: block; width: 100%; height: 100%; } }
+.pc-back { transform: rotateY(180deg); }
+.pc-side .pc-mark { position: absolute; inset: 0; mix-blend-mode: multiply; transform-origin: 74% 21%; animation: pc-strike .5s .75s cubic-bezier(.3, 0, .2, 1) backwards; }
+@keyframes pc-strike { 0% { opacity: 0; transform: scale(1.5) rotate(5deg); } 55% { opacity: 1; transform: scale(.985); } 100% { transform: none; } }
+.pc-wait { position: absolute; color: var(--pc-on); }
+.pc-broken { display: grid; justify-items: center; gap: .8rem; color: var(--pc-on); }
+.pc button { min-height: 44px; }
+.pc-turn, .pc-broken button { color: var(--pc-on); padding: 0 1rem; text-decoration: underline; text-underline-offset: .3em; text-decoration-thickness: 1px; }
+
+.pc-desk { position: relative; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--pc-line) transparent; background: var(--pc-paper); padding: 2.2rem 2rem 1.6rem; display: flex; flex-direction: column; gap: 1.25rem;
+  h2 { font: var(--pc-title); font-size: 2.1rem; line-height: 1.04; padding-right: 2.6rem; text-wrap: balance; }
+  label { display: grid; gap: .15rem; } label > span, legend { color: var(--pc-soft); padding: 0; }
+  input, textarea { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--pc-soft); border-radius: 0; padding: .15rem 0 .1rem; color: var(--pc-pen); font: 400 1.6rem/1.35 "La Belle Aurore", cursive; }
+  textarea { field-sizing: content; min-height: 4.2em; max-height: 8em; scrollbar-width: none; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } }
+.pc :is(input, textarea):focus { outline: 0; border-bottom-color: var(--pc-red); box-shadow: 0 1px 0 var(--pc-red); }
+.pc button:focus-visible { outline: 2px solid var(--pc-red); outline-offset: 2px; }
+.pc-table button:focus-visible { outline-color: var(--pc-on); }
+.pc ::selection { background: var(--pc-red); color: #fff; }
+.pc-names { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+.pc-close { position: absolute; top: 1.5rem; right: 1.2rem; width: 44px; height: 44px; display: grid; place-items: center; font-size: 22px; }
+.pc-pics { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; margin-top: .5rem;
+  button { min-height: 0; aspect-ratio: .74; overflow: hidden; border: 1px solid var(--pc-line); background: #fffaf0; transition: border-color .2s; &:hover { border-color: var(--pc-ink); } &[aria-pressed="true"] { outline: 2px solid var(--pc-red); outline-offset: 1px; border-color: transparent; } }
+  img, .cut { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; } }
+.pc-send { display: flex; gap: .7rem; margin-top: auto; padding-top: .4rem; button { padding: 0 1.4rem; border: 1px solid var(--pc-ink); transition: background-color .25s, color .25s; &:hover:not(:disabled) { background: var(--pc-ink); color: var(--pc-paper); } } .pc-main { flex: 1; background: var(--pc-red); border-color: var(--pc-red); color: #fff; } }
+.pc-say { color: var(--pc-soft); font-size: .98rem; min-height: 2.9em; margin-top: -.6rem; }
+
+@media (max-width: 860px) {
+  .pc { grid-template-columns: none; grid-template-rows: 43dvh minmax(0, 1fr); }
+  .pc-table { padding: 1rem 1.25rem .1rem; gap: .1rem; }
+  .pc-desk { padding: 1.1rem 1.25rem 1.2rem; gap: .9rem; h2 { font-size: 1.55rem; } }
+  .pc-close { top: .5rem; right: .7rem; }
+  .pc-pics { display: flex; overflow-x: auto; scrollbar-width: none; margin-inline: -1.25rem; padding: 3px 1.25rem; button { flex: 0 0 50px; } }
+  .pc-send { position: sticky; bottom: -1.2rem; background: var(--pc-paper); padding: .6rem 0; }
+}
+@media (prefers-reduced-motion: reduce) { .pc, .pc-lift, .pc-card, .pc-side .pc-mark { animation: none; transition: none; } }

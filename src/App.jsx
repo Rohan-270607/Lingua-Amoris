@@ -1,5 +1,8 @@
-import { Route, Routes } from 'react-router-dom'
-import RootLayout from './components/layout/RootLayout'
+import { useEffect } from 'react'
+import { Link, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import Nav from './components/Nav'
+import { WriteNotice } from './components/Notices'
+import { PostcardHost } from './components/Postcard'
 import Cover from './pages/Cover'
 import Archive from './pages/Archive'
 import Add from './pages/Add'
@@ -8,24 +11,38 @@ import Letter from './pages/Letter'
 import Credits from './pages/Credits'
 import NotFound from './pages/NotFound'
 
-/**
- * The cover at "/" stands outside the layout: it is just the map's title block. Everything else
- * hangs off the one layout route, so the header persists while only the page itself transitions.
- * New pages go here.
- */
-export default function App() {
+/** The header and footer every page shares, except the cover and the screen, which fill the window. */
+function Shell() {
   return (
-    <Routes>
-      <Route path="/" element={<Cover />} />
+    <>
+      <Nav />
+      <Outlet />
+      <footer className="foot"><Link to="/credits">Pictures and credits</Link></footer>
+    </>
+  )
+}
 
-      <Route element={<RootLayout />}>
-        <Route path="archive" element={<Archive />} />
-        <Route path="journal" element={<Journal />} />
-        <Route path="letter" element={<Letter />} />
-        <Route path="add" element={<Add />} />
-        <Route path="credits" element={<Credits />} />
-        <Route path="*" element={<NotFound />} />
-      </Route>
-    </Routes>
+export default function App() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+  return (
+    <PostcardHost>
+      <div className="look">
+        <Routes>
+          <Route path="/" element={<Cover />} />
+          <Route path="archive" element={<Archive />} />
+          <Route element={<Shell />}>
+            <Route path="journal" element={<Journal />} />
+            <Route path="letter" element={<Letter />} />
+            <Route path="add" element={<Add />} />
+            <Route path="credits" element={<Credits />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+        <WriteNotice />
+      </div>
+    </PostcardHost>
   )
 }

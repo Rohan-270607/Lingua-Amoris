@@ -1,0 +1,113 @@
+/* Mechanics only: resets, page skeletons and the behaviour of controls. glass.css dresses them. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: #0d3539; scrollbar-color: #9fd3c7 #08272b; }
+body, h1, h2, h3, p, figure, blockquote, dl, dd, ol, ul { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+body { background: #0d3539; min-height: 100dvh; overflow-x: hidden; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+img { display: block; max-width: 100%; }
+button, input, textarea, select { font: inherit; color: inherit; letter-spacing: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+button:disabled { cursor: default; opacity: .45; }
+a { color: inherit; }
+textarea { resize: none; display: block; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.look { position: relative; min-height: 100dvh; isolation: isolate; }
+.look .verse, .look .open-verse { overflow-wrap: anywhere; text-wrap: pretty; }
+.look :is([lang="hi"], [lang="ta"], [lang="ar"], [lang="ur"], [lang="ja"]) { line-height: 1.5; }
+
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.nav a { text-decoration: none; }
+.nav nav { display: flex; align-items: center; }
+.nav nav a { padding: .7rem .8rem; white-space: nowrap; }
+.nav-letter svg { width: 24px; height: 24px; display: block; }
+/* The hibiscus is drawn in burgundy; each look recolours it to its own ink. */
+.nav-letter svg *, .sheet-flower *, .ink-flower * { stroke: currentColor; }
+.nav-letter svg [fill]:not([fill="none"]), .sheet-flower [fill]:not([fill="none"]), .ink-flower [fill]:not([fill="none"]) { fill: currentColor; }
+
+/* At nav size only the outline of the flower survives. */
+.nav-letter [stroke-width="0.6"], .nav-letter [stroke-width="1.1"], .nav-letter circle { display: none; }
+.nav-letter [stroke-width="1.3"] { stroke-width: 9; } .nav-letter [stroke-width="4.2"] { stroke-width: 13; } .nav-letter [stroke-width="1.8"] { display: none; }
+.nav-letter svg { width: 27px; height: 27px; }
+
+.langs { display: flex; flex-wrap: wrap; gap: .4rem; }
+.langs button { min-height: 40px; display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.langs span { font-variant-numeric: tabular-nums; opacity: .72; font-size: .85em; }
+
+.keep { width: 40px; height: 40px; display: grid; place-items: center; font-size: 20px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .5rem 1.25rem; text-decoration: none; white-space: nowrap; transition: background-color .25s, color .25s, border-color .25s; }
+.textlink { text-decoration: underline; text-underline-offset: .28em; text-decoration-thickness: 1px; min-height: 32px; }
+.icon-btn { width: 46px; height: 46px; display: grid; place-items: center; font-size: 22px; flex: none; }
+
+.epigraph-by { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; align-items: baseline; }
+.epigraph-en { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .5s cubic-bezier(.16, 1, .3, 1); }
+.epigraph-en > p { overflow: hidden; }
+.epigraph-en[data-open] { grid-template-rows: 1fr; }
+.epigraph-en:not([data-open]) > p { visibility: hidden; }
+
+.nothing { padding: 5rem 1rem; text-align: center; display: grid; gap: 1.2rem; justify-items: center; align-content: center; }
+@keyframes hush { 50% { opacity: .45; } }
+.hush { animation: hush 1.8s ease-in-out infinite; }
+@keyframes word-in { from { opacity: 0; translate: 0 .35em; filter: blur(5px); } }
+
+.verse-actions, .note-actions, .letter-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.narrow-only { display: none; }
+@media (max-width: 860px) { .wide-only { display: none; } .narrow-only { display: inline; } }
+.verse-edit { display: grid; gap: .9rem; } .verse-edit + .verse-actions { margin-top: 1.4rem; }
+.verse-edit label, .f { display: grid; gap: .3rem; }
+.verse-edit input, .verse-edit textarea, .f input, .f select, .f textarea, .note textarea { width: 100%; }
+.f-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.2rem; }
+.moods { display: flex; flex-wrap: wrap; gap: .35rem; margin: .6rem 0; }
+.moods button { min-height: 34px; padding: 0 .8rem; }
+
+/* ---- page skeletons: add, letter, pictures ---- */
+.page { width: min(1120px, 100% - 2.5rem); margin-inline: auto; padding-block: clamp(2rem, 5vw, 4.5rem); }
+.add { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.1fr); gap: clamp(1.5rem, 5vw, 4.5rem); align-items: start; }
+.add-pic img { width: 100%; aspect-ratio: .78; object-fit: cover; }
+.lede { margin-top: .8rem; max-width: 60ch; } .add .lede { margin-top: 0; }
+.add form { display: grid; gap: 1.3rem; justify-items: start; }
+.add form > label, .add .f-row { width: 100%; }
+.added { grid-column: 1 / -1; display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
+.added .verse { width: fit-content; } .added article { display: grid; grid-template-columns: 84px 1fr; gap: 1rem; }
+.added img { width: 84px; height: 108px; object-fit: contain; }
+
+.note { margin-top: .3rem; }
+.letter-shut { min-height: calc(100dvh - 80px); display: grid; place-content: center; }
+.seal { display: grid; justify-items: center; gap: 1.6rem; text-align: center; width: min(430px, 86vw); }
+.seal-flower { width: min(250px, 58vw); }
+.seal-flower svg { width: 100%; overflow: visible; }
+.seal-flower [data-petal] { transform-origin: 100px 100px; scale: .8; transition: scale 1.3s cubic-bezier(.16, 1, .3, 1), rotate 1.3s cubic-bezier(.16, 1, .3, 1); }
+.letter-shut[data-state="opening"] [data-petal] { scale: 1.12; rotate: 14deg; }
+.letter-shut[data-state="wrong"] [data-petal] { scale: .58; rotate: -10deg; transition-duration: .4s; }
+.letter-shut[data-state="opening"] .seal { animation: seal-off .5s 1s forwards; }
+@keyframes seal-off { to { opacity: 0; translate: 0 -30px; } }
+.seal form { display: grid; gap: .8rem; justify-items: center; }
+.seal-row { display: flex; gap: .6rem; justify-content: center; }
+.seal-row input { width: 150px; text-align: center; letter-spacing: .4em; min-height: 46px; }
+.letter-open { width: min(760px, 100% - 2rem); }
+.sheet { position: relative; padding: clamp(1.8rem, 7vw, 5rem); overflow: hidden; }
+/* where it was folded to go in its envelope */
+.sheet-crease { position: absolute; inset-inline: 0; height: 6px; translate: 0 -50%; pointer-events: none; background: linear-gradient(180deg, transparent, rgb(110 80 35 / .07) 45%, rgb(110 80 35 / .12) 50%, rgb(255 255 250 / .55) 52%, transparent); }
+.sheet input, .sheet textarea { width: 100%; background: none; border: 0; outline: 1px dashed currentColor; outline-offset: 6px; margin-bottom: .6rem; }
+.sheet textarea { overflow: hidden; }
+.l-body p { white-space: pre-line; } .l-body p + p { margin-top: 1.1em; }
+.l-closing { margin-top: 2em; }
+.sheet-flower { width: 60px; margin-top: 1.6rem; }
+.letter-actions { justify-content: center; margin-top: 2rem; }
+.foot { width: min(1120px, 100% - 2.5rem); margin: 0 auto; padding: 1rem 0 calc(2rem + env(safe-area-inset-bottom)); font-size: .9rem; }
+.credits-list { columns: 300px; margin-top: 2rem; li { break-inside: avoid; padding: .45rem 0; } }
+.notice { position: fixed; z-index: 120; inset: auto 0 calc(1.5rem + env(safe-area-inset-bottom)); margin-inline: auto; width: fit-content; max-width: min(92vw, 34rem); display: flex; align-items: center; gap: .6rem; padding: .5rem .5rem .5rem 1.2rem; }
+
+@media (max-width: 720px) {
+  .add { grid-template-columns: 1fr; }
+  .add-pic { display: none; }
+  .nav nav a { padding: .7rem .5rem; }
+  input, select, textarea { font-size: max(16px, 1em); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .look *, .look *::before, .look *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+}
+.nothing-say { font-size: 1.6rem; line-height: 1.25; }
+.nothing-why { max-width: 32rem; font-size: .9rem; }
+.seal-say { min-height: 1.6em; }
+.letter-actions p { width: 100%; min-height: 1.6em; text-align: center; }

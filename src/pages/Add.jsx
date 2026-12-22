@@ -1,103 +1,68 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AnimatePresence, motion } from 'framer-motion'
-import QuoteForm from '../components/QuoteForm'
-import QuoteCard from '../components/QuoteCard'
+import { Text } from '../components/Verse'
+import { Cut, Painting } from '../components/pictures'
+import { LANGUAGES, isRTL } from '../lib/languages'
+import { PORTRAIT } from '../lib/mural'
+import { ROSES } from '../lib/roses'
+import { roseOf } from '../lib/verses'
 import { useQuotes } from '../store/QuotesContext'
-import { EASE_OUT } from '../lib/motion'
 
 export default function Add() {
-  const { addQuote, deleteQuote } = useQuotes()
-  const [justAdded, setJustAdded] = useState([])
-  const [toast, setToast] = useState(null)
-
-  useEffect(() => {
-    if (!toast) return undefined
-    const t = setTimeout(() => setToast(null), 3200)
-    return () => clearTimeout(t)
-  }, [toast])
-
-  const handleAdd = (draft) => {
-    const quote = addQuote(draft)
-    setJustAdded((prev) => [quote, ...prev].slice(0, 3))
-    setToast(quote.language)
+  const { addQuote, deleteQuote, quotes, numbers } = useQuotes()
+  const [d, setD] = useState({ text: '', author: '', language: 'English', other: '' })
+  const [added, setAdded] = useState([])
+  const mine = quotes.filter((q) => added.includes(q.id))
+  const other = d.language === 'Other'
+  const language = (other ? d.other : d.language).trim()
+  const ready = Boolean(d.text.trim() && language)
+  const field = (key) => ({ value: d[key], onChange: (e) => setD({ ...d, [key]: e.target.value }) })
+  const submit = (e) => {
+    e.preventDefault()
+    if (!ready) return
+    const quote = addQuote({ text: d.text.trim(), author: d.author.trim(), language })
+    setAdded((a) => [quote.id, ...a].slice(0, 3))
+    setD({ ...d, text: '', author: '' })
   }
-
-  // Keep the on-page preview honest if something is deleted from it.
-  const handleDelete = (id) => {
-    deleteQuote(id)
-    setJustAdded((prev) => prev.filter((q) => q.id !== id))
-  }
-
   return (
-    <>
-      <motion.section
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, ease: EASE_OUT }}
-        className="flex flex-col items-center px-2 pt-10 pb-8 text-center sm:pt-14"
-      >
-        <p className="font-sans text-[11px] tracking-[0.3em] text-umber uppercase">One more for the map</p>
-        <h1 className="font-title mt-3 text-[clamp(2rem,6vw,3.4rem)] leading-none tracking-[0.05em] text-graphite">
-          Plot a new verse
-        </h1>
-        <p className="font-hand mt-3 text-[1.6rem] leading-tight text-umber">
-          Any language. The verse matters more than the spelling.
-        </p>
-      </motion.section>
-
-      <QuoteForm onAdd={handleAdd} />
-
-      <AnimatePresence>
-        {justAdded.length > 0 && (
-          <motion.section
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.6, ease: EASE_OUT }}
-            className="mt-16 w-full border-t border-rule pt-6"
-          >
-            <div className="mb-8 flex items-baseline justify-between gap-4">
-              <h2 className="font-sans text-[11px] tracking-[0.28em] text-umber uppercase">Added this visit</h2>
-              <Link
-                to="/archive"
-                className="group font-hand text-[1.4rem] leading-none text-umber transition-colors duration-300 hover:text-graphite"
-              >
-                See the map
-                <span className="ml-2 inline-block transition-transform duration-500 ease-[var(--ease-expo)] group-hover:translate-x-1">
-                  &rarr;
-                </span>
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 items-start gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              <AnimatePresence mode="popLayout">
-                {justAdded.map((quote) => (
-                  <QuoteCard key={quote.id} quote={quote} onDelete={handleDelete} />
-                ))}
-              </AnimatePresence>
-            </div>
-          </motion.section>
-        )}
-      </AnimatePresence>
-
-      {/* Save confirmation */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: 28 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 14 }}
-            transition={{ duration: 0.6, ease: EASE_OUT }}
-            className="font-hand fixed inset-x-0 bottom-8 z-50 mx-auto flex w-fit items-center gap-5 border-2 border-graphite bg-parch-2 px-6 py-3 text-[1.4rem] leading-none text-graphite shadow-[0_18px_30px_-16px_rgba(0,0,0,0.6)]"
-          >
-            <span>Kept in {toast}</span>
-            <Link to="/archive" className="text-verdigris underline decoration-verdigris/40 decoration-2 underline-offset-4 transition-colors hover:text-graphite">
-              View
-            </Link>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+    <main className="page add">
+      <figure className="add-pic"><Painting sprigs={PORTRAIT} /></figure>
+      <form onSubmit={submit}>
+        <h1>Add a new verse</h1>
+        <p className="lede">Any language. The verse matters more than the spelling.</p>
+        <label className="f f-text"><span>The verse</span>
+          <textarea
+            rows={4} dir={isRTL(language) ? 'rtl' : 'ltr'} placeholder="Write it as you remember it" {...field('text')}
+            onKeyDown={(e) => e.key === 'Enter' && (e.metaKey || e.ctrlKey) && submit(e)}
+          />
+        </label>
+        <div className="f-row">
+          <label className="f"><span>Who said it, if you know</span><input placeholder="Anonymous" {...field('author')} /></label>
+          <label className="f"><span>Language</span>
+            <select {...field('language')}>
+              {LANGUAGES.map((l) => <option key={l}>{l}</option>)}
+              <option value="Other">Other…</option>
+            </select>
+          </label>
+          {other && <label className="f"><span>Which one?</span><input autoFocus {...field('other')} /></label>}
+        </div>
+        <button className="btn btn-main" disabled={!ready}>Add the verse</button>
+        <p role="status">{mine.length > 0 && <>Added. It is on the first leaf of the screen. <Link to="/archive">See it there</Link></>}</p>
+      </form>
+      {mine.length > 0 && (
+        <section className="added" aria-label="Added this visit">
+          {mine.map((q) => (
+            <article key={q.id}>
+              <Cut p={ROSES[roseOf(numbers, q.id)]} />
+              <div>
+                <Text quote={q} />
+                <p className="by">{q.author || 'Anonymous'}, {q.language}</p>
+                <button type="button" className="textlink" onClick={() => deleteQuote(q.id)}>Take it back</button>
+              </div>
+            </article>
+          ))}
+        </section>
+      )}
+    </main>
   )
 }

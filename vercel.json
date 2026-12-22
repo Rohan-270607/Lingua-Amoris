@@ -1,3 +1,4 @@
 {
+  "git": { "deploymentEnabled": { "rose-glass": false } },
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }

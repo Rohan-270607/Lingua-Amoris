@@ -1,321 +1,53 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import gsap from 'gsap'
-import { useReducedMotion } from 'framer-motion'
-import Compass from '../components/Compass'
-import Stamp from '../components/Stamp'
-import Sketch from '../components/Sketch'
-import { PLACES } from '../lib/places'
-import { TONES, TONE_NAMES } from '../lib/tones'
+import Epigraph from '../components/Epigraph'
+import { UpIcon } from '../components/icons'
+import { Bloom, Painting } from '../components/pictures'
+import { reduced, useNarrow } from '../hooks/useMedia'
+import { useOpenGesture } from '../hooks/useOpenGesture'
+import { sprig } from '../lib/mural'
 
-// How far a gesture has to travel before it counts as "open it".
-const TOUCH_PX = 50
-const DRAG_PX = 70
-const WHEEL_PX = 90
-// A trackpad sends wheel events in a burst; anything slower than this is a
-// new gesture rather than a continuation of the last one.
-const WHEEL_WINDOW_MS = 400
+/* [rose, where along the wall in %, height in % of it, lean]. The tall ones stand behind the name,
+   so they are the pale ones: their blooms reach the letters and their leaves stay below. */
+const HEDGE = [
+  [5, -1, 76, -5], [9, 14, 87, 5], [6, 35, 86, -4], [15, 56, 86, 4], [0, 74, 87, -5], [12, 94, 77, -3],
+  [1, 25, 56, -4], [3, 41, 46, 5], [14, 48, 48, -6], [8, 62, 44, 5], [10, 66, 54, 4], [13, 84, 64, 3], [7, 103, 62, 5],
+]
+const HEDGE_SMALL = [[5, 2, 62, -6], [15, 47, 60, 4], [12, 96, 57, -4], [9, 24, 42, 5], [3, 52, 34, -4], [13, 74, 42, 4]]
+/** The roses on the far side of the glass. */
+const BEYOND = [
+  sprig(4, 0.09, 1.12, 0.98, -6), sprig(6, 0.24, 1.16, 0.86, 5), sprig(12, 0.39, 1.2, 0.84, -4), sprig(7, 0.56, 1.2, 0.84, 5),
+  sprig(5, 0.7, 1.18, 0.88, -5), sprig(15, 0.86, 1.12, 0.98, 6),
+]
+const BEYOND_SMALL = [sprig(4, 0.14, 1.05, 0.62, -6), sprig(6, 0.52, 1.1, 0.56, 4), sprig(15, 0.9, 1.05, 0.64, 6)]
 
-// Stamp widths in px (multiples of ten); some lie on their side.
-const SIZES = [70, 80, 90, 100, 110, 130]
-const LABELS = ['one verse', 'with love', 'amoris', 'kept', 'à vous']
-
-const shuffle = (list) => {
-  const a = [...list]
-  for (let i = a.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[a[i], a[j]] = [a[j], a[i]]
-  }
-  return a
-}
-
-const pick = (list) => list[Math.floor(Math.random() * list.length)]
-
-/**
- * Stamps and loose sketches for the page, drawn from every place and keepsake at once, so a dove
- * may sit beside a palace. How many depends on how much room there is.
- */
-function makeItems() {
-  const vw = typeof window !== 'undefined' ? window.innerWidth : 1280
-  const vh = typeof window !== 'undefined' ? window.innerHeight : 800
-  const narrow = vw < 640
-  const count = narrow ? 5 : vw < 1000 ? 8 : Math.max(10, Math.min(16, Math.round((vw * vh) / 80000)))
-  const shrink = narrow ? 0.75 : 1
-
-  const places = shuffle(PLACES)
-  const tones = shuffle(TONE_NAMES)
-  return Array.from({ length: Math.min(count, places.length) }, (_, i) => {
-    const base = {
-      key: places[i].key,
-      place: places[i],
-      tilt: Math.round((Math.random() * 14 - 7) * 10) / 10,
-    }
-    // Roughly two in three are stamps; the rest are loose sketches, cut as arches or medallions.
-    if (Math.random() < 0.62) {
-      const w = pick(SIZES) * shrink
-      const landscape = Math.random() < 0.3
-      return {
-        ...base,
-        kind: 'stamp',
-        tone: TONES[tones[i % tones.length]],
-        label: pick(LABELS),
-        w: Math.round((landscape ? w * 1.3 : w) / 10) * 10,
-        h: Math.round((landscape ? w : w * 1.25) / 10) * 10,
-      }
-    }
-    const shape = pick(['arch', 'round', 'plate'])
-    const w = Math.round(pick([80, 96, 112, 128]) * shrink)
-    const aspect = { arch: 0.85, round: 1, plate: 1.3 }[shape]
-    return { ...base, kind: 'sketch', shape, aspect, w, h: Math.round(w / aspect) }
-  })
-}
-
-const overlaps = (a, b, gap) =>
-  a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y
-
-/** Drop each stamp somewhere free: on the page, clear of the title block and of each other. */
-function scatterAround(items, card) {
-  const vw = window.innerWidth
-  const vh = window.innerHeight
-  const keepOut = { x: card.left, y: card.top, w: card.width, h: card.height }
-  const placed = []
-  items.forEach((stamp) => {
-    for (let attempt = 0; attempt < 120; attempt += 1) {
-      const spot = {
-        x: 10 + Math.random() * Math.max(0, vw - stamp.w - 20),
-        y: 10 + Math.random() * Math.max(0, vh - stamp.h - 20),
-        w: stamp.w,
-        h: stamp.h,
-      }
-      if (overlaps(spot, keepOut, 26)) continue
-      if (placed.some((p) => overlaps(spot, p, 14))) continue
-      placed.push({ ...spot, key: stamp.key })
-      return
-    }
-  })
-  return placed
-}
-
-/**
- * The front door: a map's title block, with the line the whole archive began from. A swipe up —
- * trackpad, touch, a dragged mouse, an arrow key or the cue itself — lifts it away and opens the
- * archive beneath.
- */
+/** The glass as one wall, a hedge in front of it and another behind. The hedge parts to let you in. */
 export default function Cover() {
   const navigate = useNavigate()
-  const reduceMotion = useReducedMotion()
+  const narrow = useNarrow()
   const [leaving, setLeaving] = useState(false)
-  const rootRef = useRef(null)
-  const cardRef = useRef(null)
-  const [items] = useState(makeItems)
-  const [spots, setSpots] = useState([])
-
-  const open = useCallback(() => setLeaving((already) => already || true), [])
-
-  // The title block settles onto the map, one part after another.
-  useLayoutEffect(() => {
-    if (reduceMotion) return undefined
-    const ctx = gsap.context(() => {
-      gsap.from(cardRef.current, { opacity: 0, scale: 0.96, duration: 1.2, ease: 'power3.out' })
-      gsap.from('[data-reveal]', { opacity: 0, y: 16, duration: 0.9, stagger: 0.14, delay: 0.3, ease: 'power2.out' })
-    }, rootRef)
-    return () => ctx.revert()
-  }, [reduceMotion])
-
-  // The stamps are dropped once the title block has its size, and again if the window changes.
-  useLayoutEffect(() => {
-    const place = () => setSpots(scatterAround(items, cardRef.current.getBoundingClientRect()))
-    place()
-    let timer
-    const onResize = () => {
-      clearTimeout(timer)
-      timer = setTimeout(place, 200)
-    }
-    window.addEventListener('resize', onResize)
-    return () => {
-      clearTimeout(timer)
-      window.removeEventListener('resize', onResize)
-    }
-  }, [items])
-
-  const anySpots = spots.length > 0
-  useEffect(() => {
-    if (!anySpots || reduceMotion) return undefined
-    const ctx = gsap.context(() => {
-      gsap.from('[data-dropped]', { opacity: 0, scale: 1.12, duration: 0.9, stagger: 0.12, delay: 0.5, ease: 'power2.out' })
-    }, rootRef)
-    return () => ctx.revert()
-  }, [anySpots, reduceMotion])
-
-  // The sheet lifts away first; the route only changes once it has gone, so the archive is never
-  // revealed mid-slide.
+  const leave = () => setLeaving(true)
+  useOpenGesture(leave, !leaving)
   useEffect(() => {
     if (!leaving) return undefined
-    const go = () => navigate('/archive')
-    if (reduceMotion) {
-      go()
-      return undefined
-    }
-    const tl = gsap.timeline({ onComplete: go })
-    tl.to(cardRef.current, { y: -40, opacity: 0, duration: 0.5, ease: 'power2.in' }, 0).to(
-      rootRef.current,
-      { yPercent: -100, duration: 0.9, ease: 'power4.inOut' },
-      0.15,
-    )
-    return () => tl.kill()
-  }, [leaving, navigate, reduceMotion])
-
-  useEffect(() => {
-    if (leaving) return undefined
-
-    let touchStart = null
-    let dragStart = null
-    let wheelTravel = 0
-    let wheelReset
-
-    // Either direction counts. There is nothing to scroll here, so any deliberate vertical
-    // gesture means "go in" — and trackpads disagree about which way is up depending on the
-    // machine's scroll setting.
-    const onWheel = (e) => {
-      wheelTravel += Math.abs(e.deltaY)
-      clearTimeout(wheelReset)
-      wheelReset = setTimeout(() => {
-        wheelTravel = 0
-      }, WHEEL_WINDOW_MS)
-      if (wheelTravel > WHEEL_PX) open()
-    }
-
-    const onTouchStart = (e) => {
-      touchStart = e.touches[0].clientY
-    }
-    const onTouchEnd = (e) => {
-      if (touchStart == null) return
-      const dy = e.changedTouches[0].clientY - touchStart
-      touchStart = null
-      if (dy < -TOUCH_PX) open()
-    }
-
-    const onPointerDown = (e) => {
-      if (e.pointerType === 'mouse') dragStart = e.clientY
-    }
-    const onPointerUp = (e) => {
-      if (dragStart == null) return
-      const dy = e.clientY - dragStart
-      dragStart = null
-      if (dy < -DRAG_PX) open()
-    }
-
-    const onKey = (e) => {
-      if (['ArrowUp', 'ArrowDown', 'PageDown', 'Enter', ' '].includes(e.key)) {
-        e.preventDefault()
-        open()
-      }
-    }
-
-    window.addEventListener('wheel', onWheel, { passive: true })
-    window.addEventListener('touchstart', onTouchStart, { passive: true })
-    window.addEventListener('touchend', onTouchEnd, { passive: true })
-    window.addEventListener('pointerdown', onPointerDown)
-    window.addEventListener('pointerup', onPointerUp)
-    window.addEventListener('keydown', onKey)
-
-    return () => {
-      clearTimeout(wheelReset)
-      window.removeEventListener('wheel', onWheel)
-      window.removeEventListener('touchstart', onTouchStart)
-      window.removeEventListener('touchend', onTouchEnd)
-      window.removeEventListener('pointerdown', onPointerDown)
-      window.removeEventListener('pointerup', onPointerUp)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [leaving, open])
-
+    const t = setTimeout(() => navigate('/archive'), reduced() ? 0 : 1350)
+    return () => clearTimeout(t)
+  }, [leaving, navigate])
   return (
-    <div
-      ref={rootRef}
-      className="atlas-ground fixed inset-0 z-50 flex touch-none flex-col items-center justify-center overflow-hidden px-5 py-8"
-    >
-      {/* Stamps and keepsakes dropped on the map, clear of the title block */}
-      {spots.map((spot) => {
-        const item = items.find((it) => it.key === spot.key)
-        return (
-          <div
-            key={spot.key}
-            data-dropped
-            aria-hidden="true"
-            className="absolute z-0"
-            style={{ left: spot.x, top: spot.y }}
-          >
-            {item.kind === 'stamp' ? (
-              <Stamp
-                place={item.place}
-                w={item.w}
-                h={item.h}
-                tone={item.tone}
-                label={item.label}
-                style={{ transform: `rotate(${item.tilt}deg)` }}
-              />
-            ) : (
-              <div
-                className="plate p-1.5"
-                style={{ width: item.w + 12, transform: `rotate(${item.tilt}deg)` }}
-              >
-                <Sketch place={item.place} aspect={item.aspect} shape={item.shape} feather="vignette" />
-              </div>
-            )}
-          </div>
-        )
-      })}
-
-      <div ref={cardRef} className="cartouche z-10 w-full max-w-[780px] px-6 py-9 text-center sm:px-14 sm:py-11">
-        <Compass className="absolute -top-10 -right-6 h-24 w-24 text-graphite/80 sm:-top-12 sm:-right-9 sm:h-32 sm:w-32" />
-
-        <p data-reveal className="font-sans text-[10px] tracking-[0.34em] text-umber uppercase sm:text-[11px]">
-          An atlas of verses &middot; kept in any tongue
-        </p>
-
-        <h1
-          data-reveal
-          className="font-title mt-4 text-[clamp(2.3rem,8vw,4.8rem)] leading-none tracking-[0.06em] text-graphite"
-        >
-          Lingua Amoris
-        </h1>
-
-        <p
-          data-reveal
-          className="font-serif mx-auto mt-5 max-w-[34rem] text-balance text-[clamp(1.15rem,2.7vw,1.65rem)] leading-snug text-graphite italic"
-        >
-          &laquo; Il n&rsquo;y a qu&rsquo;un bonheur dans la vie, c&rsquo;est d&rsquo;aimer et d&rsquo;&ecirc;tre aim&eacute;. &raquo;
-        </p>
-        <p data-reveal className="font-hand mt-2 text-balance text-[1.45rem] leading-tight text-umber">
-          There is only one happiness in this life: to love and be loved.
-        </p>
-        <p data-reveal className="font-sans mt-2 text-[10.5px] tracking-[0.28em] text-umber uppercase">
-          &mdash; George Sand
-        </p>
-
-        <button
-          data-reveal
-          type="button"
-          onClick={open}
-          className="font-hand mt-7 inline-block rounded-[3px_8px_4px_7px] px-5 py-2 text-[1.5rem] leading-none text-umber transition-colors duration-300 hover:text-graphite focus-visible:outline-graphite"
-        >
-          swipe up to open <span className="nudge inline-block">&uarr;</span>
-        </button>
-
-        {/* A scale bar, as every honest map has */}
-        <div data-reveal aria-hidden="true" className="mx-auto mt-5 flex w-fit flex-col items-center [@media(max-height:760px)]:hidden">
-          <div className="flex h-1.5 w-40 border border-graphite/70">
-            <span className="flex-1 bg-graphite/70" />
-            <span className="flex-1" />
-            <span className="flex-1 bg-graphite/70" />
-            <span className="flex-1" />
-          </div>
-          <p className="font-sans mt-1.5 text-[9px] tracking-[0.3em] text-umber uppercase">
-            scale: one verse to one heart
-          </p>
-        </div>
+    <main className="rg-cover" data-leaving={leaving || undefined}>
+      <Painting sprigs={narrow ? BEYOND_SMALL : BEYOND} seed={2} behind />
+      <h1><span>Lingua</span> <span>Amoris</span></h1>
+      <div className="rg-hedge" aria-hidden="true">
+        {(narrow ? HEDGE_SMALL : HEDGE).map(([rose, x, tall, lean]) => (
+          <span key={rose} style={{ left: x + '%', height: tall + '%', zIndex: 100 - tall, '--k': Math.abs(x - 50) / 11, '--away': (x < 50 ? -1 : 1) * (64 - Math.abs(x - 50) * 0.5) + 'vw' }}>
+            <Bloom rose={rose} style={{ rotate: lean + 'deg' }} />
+          </span>
+        ))}
       </div>
-    </div>
+      <div className="rg-foot">
+        <Epigraph />
+        <button type="button" className="btn btn-main" onClick={leave}>Swipe up to walk in <UpIcon /></button>
+      </div>
+    </main>
   )
 }

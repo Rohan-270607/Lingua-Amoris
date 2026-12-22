@@ -298,13 +298,28 @@ export function QuotesProvider({ children }) {
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
   }, [quotes])
 
+  // A verse's number is its age in the archive (the first kept is 0), so filtering or adding never
+  // renumbers anything, and each verse keeps the rose it was given.
+  const numbers = useMemo(() => {
+    const map = new Map()
+    for (let i = quotes.length - 1; i >= 0; i -= 1) map.set(quotes[i].id, map.size)
+    return map
+  }, [quotes])
+
+  const [kept, setKept] = useLocalStorage('lingua-amoris.bookmarks', [])
+  const toggleKept = useCallback(
+    (id) => setKept((all) => (all.includes(id) ? all.filter((x) => x !== id) : [...all, id])),
+    [setKept],
+  )
+
   const value = useMemo(
     () => ({
       quotes,
       languages,
-      total: quotes.length,
+      numbers,
+      kept,
+      toggleKept,
       loading,
-      isShared: isSupabaseConfigured,
       addQuote,
       deleteQuote,
       updateQuote,
@@ -316,6 +331,9 @@ export function QuotesProvider({ children }) {
     [
       quotes,
       languages,
+      numbers,
+      kept,
+      toggleKept,
       loading,
       addQuote,
       deleteQuote,
